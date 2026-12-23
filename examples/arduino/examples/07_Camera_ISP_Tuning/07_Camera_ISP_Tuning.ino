@@ -22,6 +22,7 @@
 #error "This program requires PSRAM enabled (enable PSRAM in the Tools menu)"
 #endif
 
+#include "xc_pins.h"
 #include <Arduino_GFX_Library.h>
 #include <ESP_Video.h>
 #include "displays_config.h"
@@ -29,9 +30,9 @@
 #include "serial_log_input.h"
 
 #define CAMERA_SCCB_PORT 0
-#define CAMERA_SCCB_SCL  8
-#define CAMERA_SCCB_SDA  7
-#define LCD_BACKLIGHT    26
+#define CAMERA_SCCB_SCL  XC_PIN_SCL
+#define CAMERA_SCCB_SDA  XC_PIN_SDA
+#define LCD_BACKLIGHT    XC_PIN_BACKLIGHT
 
 ESPVideoClass video;
 ESPVideoCaptureDevClass capture_dev;

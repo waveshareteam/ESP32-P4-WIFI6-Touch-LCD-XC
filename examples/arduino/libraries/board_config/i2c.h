@@ -14,14 +14,15 @@
 #ifndef I2C_H
 #define I2C_H
 
+#include "xc_pins.h"
 #include <stdio.h>          // Standard input/output library
 #include <string.h>         // String manipulation functions
 #include "driver/i2c_master.h"    // ESP32 I2C master driver library
 #include "esp_log.h"        // ESP32 logging library for debugging
 
 // Define the SDA (data) and SCL (clock) pins for I2C communication
-#define EXAMPLE_I2C_MASTER_SDA GPIO_NUM_7  // SDA pin
-#define EXAMPLE_I2C_MASTER_SCL GPIO_NUM_8  // SCL pin
+#define EXAMPLE_I2C_MASTER_SDA XC_PIN_SDA  // SDA pin
+#define EXAMPLE_I2C_MASTER_SCL XC_PIN_SCL  // SCL pin
 
 // Define the I2C frequency (400 kHz)
 #define EXAMPLE_I2C_MASTER_FREQUENCY (400 * 1000)  // I2C speed

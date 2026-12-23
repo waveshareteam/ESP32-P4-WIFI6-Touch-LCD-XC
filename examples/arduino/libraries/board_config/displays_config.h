@@ -2,6 +2,7 @@
 #pragma once
 #ifndef DISPLAYS_CONFIG_H
 #define DISPLAYS_CONFIG_H
+#include "xc_pins.h"
 #include <Arduino_GFX_Library.h>
 #include "i2c.h"
 
@@ -280,10 +281,10 @@ const DisplayConfig SCREEN_DEFAULT = {
     .rst_pin = -1,
     .init_cmds = vendor_specific_init_default,
     .init_cmds_size = sizeof(vendor_specific_init_default) / sizeof(lcd_init_cmd_t),
-    .i2c_sda_pin = 7,
-    .i2c_scl_pin = 8,
+    .i2c_sda_pin = XC_PIN_SDA,
+    .i2c_scl_pin = XC_PIN_SCL,
     .i2c_clock_speed = 100000,
-    .lcd_rst = 27,
+    .lcd_rst = XC_PIN_LCD_RST,
 };
 
 #elif CURRENT_SCREEN == SCREEN_4INCH_DSI
@@ -524,10 +525,10 @@ const DisplayConfig SCREEN_DEFAULT = {
     .rst_pin = -1,
     .init_cmds = vendor_specific_init_default,
     .init_cmds_size = sizeof(vendor_specific_init_default) / sizeof(lcd_init_cmd_t),
-    .i2c_sda_pin = 7,
-    .i2c_scl_pin = 8,
+    .i2c_sda_pin = XC_PIN_SDA,
+    .i2c_scl_pin = XC_PIN_SCL,
     .i2c_clock_speed = 100000,
-    .lcd_rst = 27,
+    .lcd_rst = XC_PIN_LCD_RST,
 };
 
 #else

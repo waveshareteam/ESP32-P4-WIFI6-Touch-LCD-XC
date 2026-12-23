@@ -8,6 +8,7 @@
  * I2C: SDA=GPIO7, SCL=GPIO8. I2S: MCLK=GPIO13, BCLK=GPIO12, LRCK=GPIO10,
  * DIN=GPIO11.
  */
+#include "xc_pins.h"
 #include <Arduino.h>
 #include <Wire.h>
 #include <driver/i2s.h>
@@ -16,10 +17,10 @@
 #include "audio_hal.h"
 #include "serial_log.h"
 
-#define PIN_I2S_MCLK 13
-#define PIN_I2S_BCLK 12
-#define PIN_I2S_LRCK 10
-#define PIN_I2S_DIN  11
+#define PIN_I2S_MCLK XC_PIN_MCLK
+#define PIN_I2S_BCLK XC_PIN_BCLK
+#define PIN_I2S_LRCK XC_PIN_WS
+#define PIN_I2S_DIN  XC_PIN_DIN
 
 #define SAMPLE_RATE      16000
 #define FRAME_LENGTH_MS  30
@@ -55,7 +56,7 @@ esp_err_t es7210_codec_init(void) {
 void setup() {
   serial_log::begin(115200);
   delay(200);
-  Wire.begin(7, 8, 100000);
+  Wire.begin(XC_PIN_SDA, XC_PIN_SCL, 100000);
 
   i2s_config_t i2s_config = {
     .mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX),

@@ -56,3 +56,6 @@ menu "Example Configuration"
             Set voice volume
 
 endmenu
+
+# Use the selected board identity without linking its complete device table.
+orsource "../components/gen_bmgr_codes/Kconfig.projbuild"

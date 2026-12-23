@@ -12,7 +12,7 @@ XC 开发板和 USB 数据线，另需已接好的扬声器。
 
 ## 怎么运行
 
-激活 ESP-IDF v6.1.1，在本目录执行以下命令。
+构建时读取 Board Manager 生成的 XC 引脚映射，使用 I²C0 和 I²S0。激活 ESP-IDF v6.1.1，在本目录执行以下命令。
 
 ```bash
 python -m pip install esp-bmgr-assist==0.8.4

@@ -147,7 +147,9 @@ def check_profile_defaults(path: Path, profile_id: str, errors: list[str]) -> No
 def check_boards(errors: list[str]) -> None:
     for project in [*list_projects(), Path("examples/factory")]:
         manifest = project / "main/idf_component.yml"
-        if not manifest.is_file() or 'waveshare/waveshare_boards: "0.3.9"' not in manifest.read_text():
+        if not manifest.is_file() or not re.search(
+            r'waveshare/waveshare_boards:\s*(?:version:\s*)?"0\.3\.9"', manifest.read_text()
+        ):
             errors.append(f"Missing XC board pack pin in {manifest}")
         for source in [manifest, *project.glob("components/*/idf_component.yml")]:
             if re.search(r"waveshare/esp32_p4_wifi6_touch_lcd_xc:", source.read_text()):

@@ -18,6 +18,9 @@ esp_err_t esp_board_runtime_pre_init(void)
 
 esp_err_t xc_panel_start(unsigned buffers, esp_lcd_panel_handle_t *panel, esp_lcd_panel_io_handle_t *io)
 {
+    // Start with zero duty before powering the DSI PHY, as on the original board.
+    periph_ledc_handle_t *backlight;
+    ESP_RETURN_ON_ERROR(esp_board_periph_ref_handle("ledc_backlight", (void **)&backlight), TAG, "PWM init");
     dev_display_lcd_config_t *base;
     ESP_RETURN_ON_ERROR(esp_board_manager_get_device_config("display_lcd", (void **)&base), TAG, "LCD");
     dev_display_lcd_config_t cfg = *base;
@@ -38,7 +41,7 @@ esp_err_t xc_backlight_on(void)
 {
     // The examples only drive the inverted PWM output, not the enable GPIO.
     periph_ledc_handle_t *led;
-    ESP_RETURN_ON_ERROR(esp_board_periph_ref_handle("ledc_backlight", (void **)&led), TAG, "backlight");
+    ESP_RETURN_ON_ERROR(esp_board_manager_get_periph_handle("ledc_backlight", (void **)&led), TAG, "backlight");
     ESP_RETURN_ON_ERROR(ledc_set_duty(led->speed_mode, led->channel, 1023), TAG, "PWM");
     return ledc_update_duty(led->speed_mode, led->channel);
 }
@@ -76,12 +79,14 @@ esp_err_t xc_codec_start(const char *name, esp_codec_dev_handle_t *codec)
         .gpio_cfg = {.mclk = pins->mclk, .bclk = pins->bclk, .ws = pins->ws, .dout = pins->dout, .din = pins->din},
     };
     ESP_RETURN_ON_ERROR(esp_board_periph_override_config(port, &cfg, sizeof(cfg)), TAG, "I2S config");
+    // The examples' codec bus ran at 100 kHz, even though touch uses 400 kHz.
+    dev_audio_codec_config_t codec_cfg = *dev;
+    codec_cfg.i2c_cfg.frequency = 100000;
     if (dev->dac_enabled) {
-        dev_audio_codec_config_t dac = *dev;
-        dac.codec_pa_cfg.hw_gain.pa_voltage = 5.0f;
-        dac.codec_pa_cfg.hw_gain.codec_dac_voltage = 3.3f;
-        ESP_RETURN_ON_ERROR(esp_board_device_override_config(name, &dac, sizeof(dac)), TAG, "DAC gain");
+        codec_cfg.codec_pa_cfg.hw_gain.pa_voltage = 5.0f;
+        codec_cfg.codec_pa_cfg.hw_gain.codec_dac_voltage = 3.3f;
     }
+    ESP_RETURN_ON_ERROR(esp_board_device_override_config(name, &codec_cfg, sizeof(codec_cfg)), TAG, "codec config");
     ESP_RETURN_ON_ERROR(esp_board_manager_init_device_by_name(name), TAG, "codec init");
     dev_audio_codec_handles_t *handles;
     ESP_RETURN_ON_ERROR(esp_board_manager_get_device_handle(name, (void **)&handles), TAG, "codec handle");

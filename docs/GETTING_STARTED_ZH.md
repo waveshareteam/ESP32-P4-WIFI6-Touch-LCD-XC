@@ -1,71 +1,27 @@
-# 入门指南
+# XC 屏幕与芯片版本选择
 
-[English](GETTING_STARTED.md)
+[English](GETTING_STARTED.md) | [简体中文](GETTING_STARTED_ZH.md)
 
-本指南说明如何从一个干净的仓库开始，在 ESP32-P4-WIFI6-Touch-LCD-XC
-开发板上编译并运行 ESP-IDF 示例。
+从[示例列表](../README_ZH.md)进入工程。请在新终端激活 ESP-IDF v6.1.1。示例使用 `waveshare/waveshare_boards` 0.3.9 的 XC 定义。在工程目录先运行 Board Manager，再设置目标。在 PowerShell 中先执行 `$env:IDF_TARGET="esp32p4"`，随后去掉选板命令前的行内环境变量。
 
-## 环境要求
+| 工程 | 3.4C · 800 × 800 | 4C · 720 × 720 |
+| --- | --- | --- |
+| ESP-IDF 07–12 | 默认 | 在 menuconfig 中启用 **XC round display → Use the 4C panel** |
+| [Arduino](../examples/arduino/README_ZH.md) | `SCREEN_3INCH_4_DSI` | `SCREEN_4INCH_DSI` |
+| [出厂工程](../examples/factory/README_ZH.md) | 在 `bmgr` 命令末尾添加 `-a lcd_3_4_dsi_touch_c` | 基础板型 |
 
-- ESP-IDF `v5.5.5` 或 `v6.0.2`；这两个版本也是仓库示例 CI 的覆盖范围。
-- ESP-IDF 所需的 Python 和 Git 环境。
-- 连接开发板 USB-UART 接口的数据线。
-- 示例所需的可选外设，例如 SD 卡或摄像头模块。
+编号示例均选择基础板型。LCD 示例从板包加载 3.4C 初始化命令，两种尺寸都使用每通道 1500 Mbps。仅出厂工程的 3.4C 使用 1200 Mbps 的板包扩展配置。DPI 时钟均为 80 MHz。
 
-开发板原理图位于
-[`hardware/schematics/ESP32-P4-WIFI6-Touch-LCD-XC-Schematic.pdf`](../hardware/schematics/ESP32-P4-WIFI6-Touch-LCD-XC-Schematic.pdf)。
-如果修改开发板引脚、显示、触控、摄像头、音频、存储或 USB 相关内容，请同时
-参考[硬件审计](HARDWARE_ZH.md)和原理图。
-
-## 编译 ESP-IDF 示例
-
-先从基础 Hello World 示例开始：
+默认面向 ESP32-P4 rev3.x，启用 PSRAM 的工程使用 250 MHz。早期芯片使用独立的 `sdkconfig.defaults.rev1_3` 覆盖配置和 200 MHz PSRAM。选板后，每种修订版请使用独立的构建目录和配置。
 
 ```bash
-cd examples/esp-idf/02_HelloWorld
-idf.py set-target esp32p4
-idf.py build
+idf.py -B build-rev1_3 -D "SDKCONFIG=$PWD/sdkconfig.ci.generated-rev1_3" -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.rev1_3" build
 ```
 
-烧录并打开串口监视器：
+USB 示例还支持仅厂商接口。选板后，在新的配置中同时加载屏幕和 USB 覆盖项。
 
 ```bash
-idf.py -p PORT flash monitor
+idf.py -B build-vendor -D "SDKCONFIG=$PWD/sdkconfig.ci.generated-vendor" -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.esp32p4;sdkconfig.ci.4c;sdkconfig.ci.vendor-only" build
 ```
 
-将 `PORT` 替换为开发板对应的串口。退出 ESP-IDF 串口监视器请按
-`Ctrl-]`。
-
-## 编译其他工程
-
-仓库中的每个一方示例都包含自己的 `CMakeLists.txt` 和 `main/` 目录。默认
-示例路径为：
-
-- `examples/esp-idf/<example>`
-
-`firmware/` 是单独维护的源码/交付面，不会进入默认示例 CI 矩阵；它只使用
-rev3.x 的 `3_4c` 和 `4c` profile。修改前请阅读[固件源码边界](FIRMWARE_ZH.md)。
-
-也可以使用 ESP-IDF 的工程路径参数：
-
-```bash
-idf.py -C examples/esp-idf/08_lvgl_demo_v9 set-target esp32p4 build
-```
-
-## 配置示例
-
-使用以下功能的示例通常需要先运行 `idf.py menuconfig`：
-
-- Wi-Fi SSID 和密码；
-- SD 卡文件名或媒体播放选项；
-- 显示、触控、LVGL、摄像头、USB 或音频选项；
-- 开发板相关硬件选项。
-
-共享默认值应写入 `sdkconfig.defaults` 或 `sdkconfig.ci*`。不要提交本地
-`sdkconfig`、`build/`、`managed_components/` 或 `dependencies.lock` 输出。
-
-## Arduino 说明
-
-Arduino 信息维护在
-[Arduino 说明](../examples/arduino/README_ZH.md)，其中包括推荐的
-Arduino-ESP32 core、仓库内置 LVGL、Arduino_GFX 依赖和 I2C 驱动兼容性说明。
+3.4C 请将 `sdkconfig.ci.4c` 换成 `sdkconfig.ci.3_4c`。[Windows XC 工具](xc-flasher/) 使用完整 XC variants 构建提供的 rev3.x 分段包。每个包须按自身的烧录清单使用。

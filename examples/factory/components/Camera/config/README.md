@@ -3,9 +3,9 @@
 [简体中文](README_ZH.md)
 
 `ov5647_ipa.json` copies the sensor driver's default IPA configuration and
-adds a gray-world AWB module. Both `sdkconfig.defaults` and the local
-`sdkconfig` select this project-owned file through the sensor driver's custom
-IPA configuration option. Do not edit generated files under `build/`.
+adds a gray-world AWB module. To use this file, select the OV5647 custom IPA option in
+`idf.py menuconfig` and set the path to `components/Camera/config/ov5647_ipa.json`.
+A fresh configuration uses the sensor default.
 
 The initial tuning accepts green levels from 32 to 220 and R/G and B/G ratios
 from 0.5 to 1.5. This includes darker indoor neutral surfaces while excluding

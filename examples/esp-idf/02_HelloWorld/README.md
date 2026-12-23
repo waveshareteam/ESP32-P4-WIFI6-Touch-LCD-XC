@@ -1,24 +1,30 @@
-# Hello World
+# 02_HelloWorld
 
-[中文](README_ZH.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-This peripheral-free ESP-IDF example prints chip information, counts down, and
-restarts. It supports the ESP32-P4-WIFI6-Touch-LCD-XC 3.4C and 4C variants with
-ESP-IDF `v5.5.5` and `v6.0.2`.
+## What It Does
 
-## Build and run
+Print chip, flash and heap information.
 
-Install a supported ESP-IDF environment and connect the board; no board
-peripheral setup is required.
+## Hardware Required
+
+An XC board and a USB data cable.
+
+## How to Run
+
+Activate ESP-IDF v6.1.1 and run these commands in this directory.
 
 ```bash
+python -m pip install esp-bmgr-assist==0.8.4
+IDF_TARGET=esp32p4 idf.py bmgr -b esp32_p4_wifi6_touch_lcd_xc
 idf.py set-target esp32p4
-idf.py build
-idf.py -p PORT flash monitor
+idf.py build flash monitor
 ```
 
-CI compiles the shared/default configuration on both ESP-IDF lines. It does not
-exercise display, touch, storage, audio, or wireless hardware.
+## Expected Result
 
-See [Getting Started](../../../docs/GETTING_STARTED.md), the
-[Examples guide](../../README.md), and [CI](../../../docs/CI.md).
+The serial monitor shows a ten-second countdown and the board restarts.
+
+## Troubleshooting
+
+The restart loop is intentional.

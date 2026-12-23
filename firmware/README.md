@@ -12,3 +12,5 @@ Select the directory that matches your board model to download the factory firmw
 ## Firmware manifest
 
 [`manifest.json`](manifest.json) lists the BIN and bilingual instructions for each model. Paths are relative to the repository root. When adding a firmware version, list its BIN path under the corresponding model and update its two README files. Keep the paths of versions that should remain available in the firmware center.
+
+[Factory source and build instructions](../examples/factory/)

@@ -1,29 +1,31 @@
-# USB Extended Screen
+# 12_usb_extend_screen
 
-[中文](README_ZH.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-This ESP32-P4-WIFI6-Touch-LCD-XC 3.4C/4C example uses USB OTG device mode only
-and supports ESP-IDF `v5.5.5` and `v6.0.2`. Its default configuration enables
-vendor transport, HID touch reports, and UAC audio.
+## What It Does
 
-## Configuration and run
+Receive USB display frames and provide HID touch and UAC audio.
 
-Connect the USB OTG interface as a device and select the matching display type
-in `menuconfig` before building. This repository does not include a PC sender or
-client implementation.
+## Hardware Required
+
+An XC board and a USB data cable, plus a USB OTG data cable and a compatible host application.
+
+## How to Run
+
+Activate ESP-IDF v6.1.1 and run these commands in this directory. For 4C, enable **XC round display → Use the 4C panel** in menuconfig. The default is 3.4C.
 
 ```bash
+python -m pip install esp-bmgr-assist==0.8.4
+IDF_TARGET=esp32p4 idf.py bmgr -b esp32_p4_wifi6_touch_lcd_xc
 idf.py set-target esp32p4
 idf.py menuconfig
-idf.py build
-idf.py -p PORT flash monitor
+idf.py build flash monitor
 ```
 
-CI builds both displays on both ESP-IDF lines for default and CI-only
-`vendor-only` configurations. Vendor-only disables HID touch and UAC audio and
-omits the managed UAC component; it is not the normal-device configuration.
-Build coverage does not replace USB, display, touch, or audio HIL.
+## Expected Result
 
-See [Getting Started](../../../docs/GETTING_STARTED.md),
-[Component Ownership](../../../docs/COMPONENTS.md),
-[Hardware Audit](../../../docs/HARDWARE.md), and [CI](../../../docs/CI.md).
+A compatible host streams frames to the panel and receives touch reports.
+
+## Troubleshooting
+
+The vendor-only overlay `sdkconfig.ci.vendor-only` disables both HID and UAC.

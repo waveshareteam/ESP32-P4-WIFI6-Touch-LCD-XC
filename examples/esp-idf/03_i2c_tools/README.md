@@ -1,28 +1,30 @@
-# I2C Tools
+# 03_i2c_tools
 
-[中文](README_ZH.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-This console example configures and probes the board's shared I2C bus: SDA is
-GPIO7 and SCL is GPIO8. It supports ESP32-P4-WIFI6-Touch-LCD-XC 3.4C and 4C
-with ESP-IDF `v5.5.5` and `v6.0.2`.
+## What It Does
 
-## Configuration and run
+Scan and access I²C devices from the console.
 
-No external client is supplied. Connect only compatible I2C hardware to the
-shared bus, then use `menuconfig` to adjust the documented I2C GPIO defaults or
-console history option if needed.
+## Hardware Required
+
+An XC board and a USB data cable.
+
+## How to Run
+
+Activate ESP-IDF v6.1.1 and run these commands in this directory.
 
 ```bash
+python -m pip install esp-bmgr-assist==0.8.4
+IDF_TARGET=esp32p4 idf.py bmgr -b esp32_p4_wifi6_touch_lcd_xc
 idf.py set-target esp32p4
-idf.py menuconfig
-idf.py build
-idf.py -p PORT flash monitor
+idf.py build flash monitor
 ```
 
-At the `i2c-tools>` prompt, `help` lists commands; `i2cconfig`, `i2cdetect`,
-`i2cget`, `i2cset`, and experimental `i2cdump` are registered by this project.
-CI compiles its shared/default configuration on both ESP-IDF lines, not attached
-I2C devices.
+## Expected Result
 
-See [Getting Started](../../../docs/GETTING_STARTED.md),
-[Hardware Audit](../../../docs/HARDWARE.md), and [CI](../../../docs/CI.md).
+At `i2c-tools>`, enter `i2cdetect` to list responding addresses.
+
+## Troubleshooting
+
+The initial bus uses port 0 and external pull-ups. Use `help` before changing it with `i2cconfig`.

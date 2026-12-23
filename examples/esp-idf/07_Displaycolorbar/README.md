@@ -1,25 +1,31 @@
-# Display Color Bar
+# 07_Displaycolorbar
 
-[中文](README_ZH.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-This example initializes the managed board display and shows a MIPI-DSI vertical
-color bar. It supports ESP32-P4-WIFI6-Touch-LCD-XC 3.4C and 4C with ESP-IDF
-`v5.5.5` and `v6.0.2`; the default is 3.4C (800 × 800).
+## What It Does
 
-## Configuration and run
+Generate a hardware color bar pattern on the JD9365 panel.
 
-Install a supported ESP-IDF environment and connect the board. Select the 4C
-(720 × 720) BSP display type in `menuconfig` when required.
+## Hardware Required
+
+An XC board and a USB data cable.
+
+## How to Run
+
+Activate ESP-IDF v6.1.1 and run these commands in this directory. For 4C, enable **XC round display → Use the 4C panel** in menuconfig. The default is 3.4C.
 
 ```bash
+python -m pip install esp-bmgr-assist==0.8.4
+IDF_TARGET=esp32p4 idf.py bmgr -b esp32_p4_wifi6_touch_lcd_xc
 idf.py set-target esp32p4
 idf.py menuconfig
-idf.py build
-idf.py -p PORT flash monitor
+idf.py build flash monitor
 ```
 
-CI builds explicit 3.4C and 4C overlays on both ESP-IDF lines. A successful
-build does not prove panel operation on hardware.
+## Expected Result
 
-See [Getting Started](../../../docs/GETTING_STARTED.md),
-[Hardware Audit](../../../docs/HARDWARE.md), and [CI](../../../docs/CI.md).
+Vertical color bars fill the round panel.
+
+## Troubleshooting
+
+A static pattern is expected. This test does not read touch input.

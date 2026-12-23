@@ -3,8 +3,8 @@
 [English](README.md)
 
 `ov5647_ipa.json` 基于传感器驱动的默认 IPA 配置，并添加了 gray-world AWB 模块。
-`sdkconfig.defaults` 和本地 `sdkconfig` 都通过传感器驱动的自定义 IPA 配置选项选择
-此项目配置文件。不要修改 `build/` 下的生成文件。
+新配置使用传感器默认值。需要此文件时，请在 `idf.py menuconfig` 选择 OV5647 自定义 IPA，
+并将路径设为 `components/Camera/config/ov5647_ipa.json`。
 
 初始调试范围为绿色通道亮度 32 至 220，R/G 和 B/G 比值 0.5 至 1.5。此范围允许较暗的
 室内中性色表面参与白平衡，同时排除过暗、过曝和颜色过饱和的样本。这些是初始值，并非

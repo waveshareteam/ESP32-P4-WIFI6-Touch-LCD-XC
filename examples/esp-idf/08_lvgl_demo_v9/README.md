@@ -1,29 +1,31 @@
-# LVGL 9 Demo
+# 08_lvgl_demo_v9
 
-[中文](README_ZH.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-This LVGL 9 example starts the managed display, enables its backlight, and runs
-the LVGL widgets demo. It supports ESP32-P4-WIFI6-Touch-LCD-XC 3.4C and 4C with
-ESP-IDF `v5.5.5` and `v6.0.2`.
+## What It Does
 
-## Configuration and run
+Run the LVGL 9 widgets demo.
 
-Install a supported ESP-IDF environment and select the matching BSP display type
-in `menuconfig` before building.
+## Hardware Required
+
+An XC board and a USB data cable.
+
+## How to Run
+
+Activate ESP-IDF v6.1.1 and run these commands in this directory. For 4C, enable **XC round display → Use the 4C panel** in menuconfig. The default is 3.4C.
 
 ```bash
+python -m pip install esp-bmgr-assist==0.8.4
+IDF_TARGET=esp32p4 idf.py bmgr -b esp32_p4_wifi6_touch_lcd_xc
 idf.py set-target esp32p4
 idf.py menuconfig
-idf.py build
-idf.py -p PORT flash monitor
+idf.py build flash monitor
 ```
 
-CI compiles explicit 3.4C and 4C variants on both ESP-IDF lines. The published
-BSP `3.0.1` leaves touch RST and INT unconfigured, probes `0x5D` then `0x14`,
-and uses polling without an ISR. Compile coverage is not touch HIL; the
-responding address, coordinates, release events, and polling still require real
-3.4C and 4C validation.
+## Expected Result
 
-See [Getting Started](../../../docs/GETTING_STARTED.md),
-[Component Ownership](../../../docs/COMPONENTS.md),
-[Hardware Audit](../../../docs/HARDWARE.md), and [CI](../../../docs/CI.md).
+The widgets respond to taps and swipes.
+
+## Troubleshooting
+
+Touch is polled at the detected GT911-compatible address, either `0x5D` or `0x14`.

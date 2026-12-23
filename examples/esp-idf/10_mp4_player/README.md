@@ -1,60 +1,31 @@
-| Supported Targets | ESP32-P4 |
-| ----------------- | -------- |
+# 10_mp4_player
 
-# MP4/AVI Playlist Player
+[English](README.md) | [简体中文](README_ZH.md)
 
-[中文](README_ZH.md)
+## What It Does
 
-This example scans the board microSD card for MP4 files, decodes supported
-video frames, renders them through the Waveshare XC display BSP, and can play
-the supported audio stream through the board codec and speaker path.
+Play MJPEG video and audio from a microSD card.
 
-## Hardware and media
+## Hardware Required
 
-- ESP32-P4-WIFI6-Touch-LCD-XC with a 3.4C or 4C display;
-- a FAT-formatted microSD card containing one or more test videos;
-- a USB-C cable connected to the board's USB-UART interface;
-- optional board speaker/audio path when audio playback is enabled.
+An XC board and a USB data cable, plus a FAT microSD card with an MJPEG MP4 file in its root and a speaker.
 
-The checked-in source and BSP configuration target the XC board's round display;
-this example is not the ESP32-P4-Function-EV-Board HDMI example. Use the
-repository [hardware audit](../../../docs/HARDWARE.md) and
-[board schematic](../../../hardware/schematics/ESP32-P4-WIFI6-Touch-LCD-XC-Schematic.pdf)
-for board-facing changes.
+## How to Run
 
-## Configure
-
-Run `idf.py menuconfig` and review **MP4 Player Configuration**. Select the
-display resolution and color format for the connected display, and configure
-the video file and audio/video synchronization options as needed. The project
-scans `/sdcard` for `.mp4` files; keep the media filename and format consistent
-with the example's configuration.
-
-The current extractor path supports MJPEG video. H.264 files are rejected by
-the application, so convert test media when necessary. The upstream extractor
-component README is kept at
-[`components/esp_extractor/README.md`](components/esp_extractor/README.md) and
-is not translated as product documentation.
-
-## Test media
-
-The upstream test file is an MJPEG video with AAC audio:
-[test_video.mp4](https://dl.espressif.com/AE/esp-dev-kits/test_video.mp4).
-For other media, use a compatible MJPEG MP4 and keep resolution/alignment within
-the available display and PSRAM bandwidth.
-
-## Build and flash
+Activate ESP-IDF v6.1.1 and run these commands in this directory. For 4C, enable **XC round display → Use the 4C panel** in menuconfig. The default is 3.4C.
 
 ```bash
+python -m pip install esp-bmgr-assist==0.8.4
+IDF_TARGET=esp32p4 idf.py bmgr -b esp32_p4_wifi6_touch_lcd_xc
 idf.py set-target esp32p4
-idf.py build
-idf.py -p PORT flash monitor
+idf.py menuconfig
+idf.py build flash monitor
 ```
 
-Replace `PORT` with the board's serial port. Type `Ctrl-]` to exit the monitor.
-The first build may download registry components into the ignored
-`managed_components/` directory.
+## Expected Result
 
-The example is included in the repository's ESP-IDF `v5.5.5` and `v6.0.2`
-matrix. CI validates compilation; playback and audio quality still require a
-physical board, display, SD card, and compatible media file.
+The player scans the card root for `.mp4` files and plays the playlist.
+
+## Troubleshooting
+
+Use [MJPEG with AAC](https://dl.espressif.com/AE/esp-dev-kits/test_video.mp4). The extractor rejects H.264 video.

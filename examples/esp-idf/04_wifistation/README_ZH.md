@@ -1,26 +1,31 @@
-# Wi-Fi Station
+# 04_wifistation
 
-[English](README.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-此示例通过开发板的 ESP32-C6 Hosted 运行时依赖以 Wi-Fi station 模式连接。它支持
-ESP32-P4-WIFI6-Touch-LCD-XC 3.4C 和 4C，以及 ESP-IDF `v5.5.5` 与 `v6.0.2`。
+## 功能
 
-## 配置与运行
+通过板载 ESP32-C6 和 SDIO 连接 Wi-Fi。
 
-构建前在 `idf.py menuconfig` 设置 SSID 和密码。manifest 对 IDF 低于 6.0 选择
-`esp_wifi_remote` `0.14.*` 和 `esp_hosted` `1.4.*`；对 IDF 6.0 或更高版本选择
-remote `>=1.6,<2.0` 和 hosted `>=2.12,<3.0`。
+## 硬件需求
+
+XC 开发板和 USB 数据线。
+
+## 怎么运行
+
+激活 ESP-IDF v6.1.1，在本目录执行以下命令。 在 **Example Configuration** 中设置网络名称和密码。
 
 ```bash
+python -m pip install esp-bmgr-assist==0.8.4
+IDF_TARGET=esp32p4 idf.py bmgr -b esp32_p4_wifi6_touch_lcd_xc
 idf.py set-target esp32p4
 idf.py menuconfig
-idf.py build
-idf.py -p PORT flash monitor
+idf.py build flash monitor
 ```
 
-CI 只在两个 ESP-IDF 版本编译共享/default 配置。C6 镜像是运行时依赖；仓库未记录其
-确切镜像、版本、哈希、源码或构建元数据。扩大任一范围前，必须获得这些确切元数据、
-完成双 IDF 编译并进行真实 Wi-Fi HIL 验证。
+## 预期现象
 
-请参阅[入门指南](../../../docs/GETTING_STARTED_ZH.md)、[组件归属](../../../docs/COMPONENTS_ZH.md)
-和[持续集成说明](../../../docs/CI_ZH.md)。
+串口显示分配的 IP 地址或连接失败信息。
+
+## 常见问题
+
+程序会输出凭据，分享日志前请先脱敏。C6 从机固件需与 ESP-Hosted 2.13.1 兼容。

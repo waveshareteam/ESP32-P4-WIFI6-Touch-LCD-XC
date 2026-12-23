@@ -1,24 +1,31 @@
-# LVGL 9 示例
+# 08_lvgl_demo_v9
 
-[English](README.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-此 LVGL 9 示例启动托管显示屏、打开背光并运行 LVGL widgets 示例。它支持
-ESP32-P4-WIFI6-Touch-LCD-XC 3.4C 和 4C，以及 ESP-IDF `v5.5.5` 与 `v6.0.2`。
+## 功能
 
-## 配置与运行
+运行 LVGL 9 控件演示。
 
-安装受支持的 ESP-IDF 环境，并在构建前通过 `menuconfig` 选择匹配的 BSP 显示类型。
+## 硬件需求
+
+XC 开发板和 USB 数据线。
+
+## 怎么运行
+
+激活 ESP-IDF v6.1.1，在本目录执行以下命令。 默认使用 3.4C，4C 请在 menuconfig 中启用 **XC round display → Use the 4C panel**。
 
 ```bash
+python -m pip install esp-bmgr-assist==0.8.4
+IDF_TARGET=esp32p4 idf.py bmgr -b esp32_p4_wifi6_touch_lcd_xc
 idf.py set-target esp32p4
 idf.py menuconfig
-idf.py build
-idf.py -p PORT flash monitor
+idf.py build flash monitor
 ```
 
-CI 在两个 ESP-IDF 版本上编译显式的 3.4C 和 4C 变体。已发布的 BSP `3.0.1` 不配置
-触控 RST 与 INT，依次探测 `0x5D` 和 `0x14`，并在不安装 ISR 的情况下轮询。编译覆盖
-不等同于触控 HIL；仍须在真实 3.4C 和 4C 上验证有响应地址、坐标、抬起事件和轮询行为。
+## 预期现象
 
-请参阅[入门指南](../../../docs/GETTING_STARTED_ZH.md)、[组件归属](../../../docs/COMPONENTS_ZH.md)、
-[硬件审计](../../../docs/HARDWARE_ZH.md)和[持续集成说明](../../../docs/CI_ZH.md)。
+轻触和滑动可操作控件。
+
+## 常见问题
+
+触摸采用轮询方式，使用探测到的 GT911 兼容地址 `0x5D` 或 `0x14`。

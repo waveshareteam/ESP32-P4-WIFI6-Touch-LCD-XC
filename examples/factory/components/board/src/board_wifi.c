@@ -8,12 +8,12 @@
 #include <string.h>
 #include "esp_check.h"
 #include "driver/gpio.h"
-#include "freertos/task.h"
 #include "esp_config_storage.h"
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "freertos/semphr.h"
 #include "nvs.h"
 #include "esp_service.h"

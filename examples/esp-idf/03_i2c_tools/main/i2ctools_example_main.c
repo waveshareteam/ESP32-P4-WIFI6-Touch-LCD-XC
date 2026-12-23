@@ -13,6 +13,7 @@
 #include "cmd_system.h"
 #include "cmd_i2ctools.h"
 #include "driver/i2c_master.h"
+#include "esp_board_manager.h"
 
 static const char *TAG = "i2c-tools";
 
@@ -64,11 +65,14 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_console_new_repl_usb_serial_jtag(&usbjtag_config, &repl_config, &repl));
 #endif
 
+    // The console owns and may replace this bus with i2cconfig.
+    i2c_master_bus_config_t *board;
+    ESP_ERROR_CHECK(esp_board_manager_get_periph_config("i2c_master", (void **)&board));
     i2c_master_bus_config_t i2c_bus_config = {
         .clk_source = I2C_CLK_SRC_DEFAULT,
         .i2c_port = i2c_port,
-        .scl_io_num = i2c_gpio_scl,
-        .sda_io_num = i2c_gpio_sda,
+        .scl_io_num = i2c_gpio_scl == 8 ? board->scl_io_num : i2c_gpio_scl,
+        .sda_io_num = i2c_gpio_sda == 7 ? board->sda_io_num : i2c_gpio_sda,
         .glitch_ignore_cnt = 7,
         .flags.enable_internal_pullup = false,
     };

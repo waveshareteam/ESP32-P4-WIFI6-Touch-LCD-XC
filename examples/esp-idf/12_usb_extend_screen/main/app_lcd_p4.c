@@ -25,8 +25,7 @@
 #include "driver/jpeg_decode.h"
 #include "app_lcd.h"
 #include "app_usb.h"
-#include "bsp/esp-bsp.h"
-#include "bsp/display.h"
+#include "xc_display.h"
 #include "sdkconfig.h"
 
 static const char *TAG = "app_lcd";
@@ -76,13 +75,12 @@ esp_err_t app_lcd_init(void)
 
     jpeg_new_decoder_engine(&decode_eng_cfg, &jpgd_handle);
 
-    bsp_display_config_t disp_config ;
     esp_lcd_panel_io_handle_t mipi_dbi_io = NULL;
 
     ESP_LOGI(TAG, "Initialize MIPI DSI bus p4");
 
-    bsp_display_new(&disp_config, &display_handle, &mipi_dbi_io);
-    bsp_display_backlight_on();
+    ESP_ERROR_CHECK(xc_panel_start(EXAMPLE_LCD_BUF_NUM, &display_handle, &mipi_dbi_io));
+    ESP_ERROR_CHECK(xc_backlight_on());
 
 #if EXAMPLE_LCD_BUF_NUM == 1
     ESP_ERROR_CHECK(esp_lcd_dpi_panel_get_frame_buffer(display_handle, 1, &lcd_buffer[0]));

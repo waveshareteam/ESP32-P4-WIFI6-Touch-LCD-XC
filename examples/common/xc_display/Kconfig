@@ -1,0 +1,5 @@
+menu "XC round display"
+    config XC_LCD_4C
+        bool "Use the 4C panel (720 x 720) instead of 3.4C (800 x 800)"
+        default n
+endmenu

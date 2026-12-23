@@ -20,7 +20,9 @@
 #include "esp_codec_dev.h"
 #include "driver/gpio.h"
 
-#include "bsp/esp-bsp.h"
+#include "xc_display.h"
+#include "sd_pwr_ctrl_by_on_chip_ldo.h"
+#include "esp_vfs_fat.h"
 #include "app_stream_adapter.h"
 #include "sdkconfig.h"
 
@@ -28,11 +30,11 @@ static const char *TAG = "main";
 
 /* ===================== Display ===================== */
 
-#define DISPLAY_BUFFER_SIZE (BSP_LCD_H_RES * BSP_LCD_V_RES * 2)
+#define DISPLAY_BUFFER_SIZE (XC_SIZE * XC_SIZE * 2)
 
 static esp_lcd_panel_handle_t lcd_panel;
 static esp_lcd_panel_io_handle_t lcd_io;
-static void *lcd_buffer[CONFIG_BSP_LCD_DPI_BUFFER_NUMS];
+static void *lcd_buffer[2];
 static SemaphoreHandle_t trans_sem;
 
 /* ===================== Audio ===================== */
@@ -194,32 +196,45 @@ void app_main(void)
 
     /* ---------- Display ---------- */
 
-    ESP_ERROR_CHECK(bsp_display_new(NULL, &lcd_panel, &lcd_io));
-    bsp_display_backlight_on();
+    ESP_ERROR_CHECK(xc_panel_start(2, &lcd_panel, &lcd_io));
+    ESP_ERROR_CHECK(xc_backlight_on());
 
     trans_sem = xSemaphoreCreateBinary();
 
     esp_lcd_dpi_panel_event_callbacks_t callbacks = {
-        .on_refresh_done = flush_dpi_panel_ready_callback,
+        .on_frame_buf_complete = flush_dpi_panel_ready_callback,
     };
     esp_lcd_dpi_panel_register_event_callbacks(lcd_panel, &callbacks, NULL);
 
     ESP_ERROR_CHECK(
         esp_lcd_dpi_panel_get_frame_buffer(
             lcd_panel,
-            CONFIG_BSP_LCD_DPI_BUFFER_NUMS,
+            2,
             &lcd_buffer[0],
             &lcd_buffer[1])
     );
 
     /* ---------- SD Card ---------- */
 
-    ESP_ERROR_CHECK(bsp_sdcard_mount());
+    dev_fs_fat_config_t *sd;
+    ESP_ERROR_CHECK(esp_board_manager_get_device_config("fs_sdcard", (void **)&sd));
+    // Preserve the IOMUX mount without toggling a separate power GPIO.
+    sdmmc_host_t host = SDMMC_HOST_DEFAULT();
+    host.slot = sd->sub_cfg.sdmmc.slot;
+    host.max_freq_khz = sd->frequency;
+    sd_pwr_ctrl_ldo_config_t ldo = {.ldo_chan_id = sd->sub_cfg.sdmmc.ldo_chan_id};
+    ESP_ERROR_CHECK(sd_pwr_ctrl_new_on_chip_ldo(&ldo, &host.pwr_ctrl_handle));
+    sdmmc_slot_config_t slot = {.width = sd->sub_cfg.sdmmc.bus_width, .cd = SDMMC_SLOT_NO_CD, .wp = SDMMC_SLOT_NO_WP};
+    esp_vfs_fat_sdmmc_mount_config_t mount = {.max_files = 5, .allocation_unit_size = 64 * 1024};
+    sdmmc_card_t *card;
+    ESP_ERROR_CHECK(esp_vfs_fat_sdmmc_mount(sd->mount_point, &host, &slot, &mount, &card));
 
     /* ---------- Audio ---------- */
 
     ESP_LOGI(TAG, "Init audio codec");
-    g_audio_dev = bsp_audio_codec_speaker_init();
+    if (xc_codec_start("audio_dac", &g_audio_dev) != ESP_OK) {
+        ESP_LOGW(TAG, "Audio unavailable");
+    }
     if (g_audio_dev) {
         esp_codec_dev_set_out_vol(g_audio_dev, 80);
     }
@@ -230,7 +245,7 @@ void app_main(void)
         .frame_cb      = display_decoded_frame,
         .user_data     = NULL,
         .decode_buffers = lcd_buffer,
-        .buffer_count  = CONFIG_BSP_LCD_DPI_BUFFER_NUMS,
+        .buffer_count  = 2,
         .buffer_size   = DISPLAY_BUFFER_SIZE,
         .audio_dev     = g_audio_dev,
         .jpeg_config   = APP_STREAM_JPEG_CONFIG_DEFAULT_RGB565()
@@ -242,7 +257,7 @@ void app_main(void)
 
     /* ---------- Scan & Play ---------- */
 
-    scan_mp4_files(BSP_SD_MOUNT_POINT);
+    scan_mp4_files(sd->mount_point);
 
     play_media_playlist();
 }

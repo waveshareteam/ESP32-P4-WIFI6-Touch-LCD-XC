@@ -2,8 +2,6 @@ dependencies:
   idf:
     version: '>=5.3.0'
 
-  waveshare/esp32_p4_wifi6_touch_lcd_xc:
-    version: "3.0.1"
 
   chmorgan/esp-audio-player:
     version: "1.1.*"
@@ -13,7 +11,7 @@ dependencies:
     version: "1.0.0"
     public: true
 
-description: Board Support Package
+description: USB audio stream helpers
 targets:
 - esp32p4
 version: 0.0.2

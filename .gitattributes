@@ -2,3 +2,7 @@ examples/arduino/libraries/board_config/gt911.cpp whitespace=cr-at-eol
 examples/arduino/libraries/board_config/gt911.h whitespace=cr-at-eol
 examples/esp-idf/06_I2SCodec/sdkconfig.defaults whitespace=cr-at-eol
 *.bin binary
+
+# Preserve CRLF files supplied with the SDK examples.
+examples/** whitespace=cr-at-eol
+LICENSE whitespace=cr-at-eol

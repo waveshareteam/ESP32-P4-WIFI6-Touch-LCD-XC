@@ -1,25 +1,11 @@
-idf_component_register(SRCS "i2s_es8311_example.c"
-                    PRIV_REQUIRES esp_driver_i2s esp_driver_gpio
+idf_component_register(SRCS "i2s_es8311_example.c" "xc_bus.c"
+                    PRIV_REQUIRES esp_board_manager esp_driver_i2c esp_driver_i2s esp_driver_gpio
                     EMBED_FILES "canon.pcm")
-idf_build_get_property(build_components BUILD_COMPONENTS)
-if("lvgl__lvgl" IN_LIST build_components)
-    idf_component_get_property(LVGL_LIB lvgl__lvgl COMPONENT_LIB)
-    if(TARGET ${LVGL_LIB})
-        target_compile_options(${LVGL_LIB} PRIVATE -Wno-error=attributes -Wno-error=cpp)
-    endif()
-endif()
-idf_build_get_property(build_components BUILD_COMPONENTS)
-if("chmorgan__esp-audio-player" IN_LIST build_components AND "esp_driver_i2s" IN_LIST build_components)
-    idf_component_get_property(AUDIO_PLAYER_LIB chmorgan__esp-audio-player COMPONENT_LIB)
-    if(TARGET ${AUDIO_PLAYER_LIB})
-        target_link_libraries(${AUDIO_PLAYER_LIB} PUBLIC idf::esp_driver_i2s)
-    endif()
-endif()
-idf_build_get_property(build_components BUILD_COMPONENTS)
-if("espressif__es8311" IN_LIST build_components AND "esp_driver_gpio" IN_LIST build_components)
-    idf_component_get_property(ES8311_LIB espressif__es8311 COMPONENT_LIB)
-    if(TARGET ${ES8311_LIB})
-        target_link_libraries(${ES8311_LIB} PUBLIC idf::esp_driver_gpio)
-    endif()
-endif()
+# Route only the ES8311 driver's two legacy register transfers to the
+# Board Manager bus. Linking both ESP-IDF I2C drivers would abort at startup.
+idf_component_get_property(es8311_lib espressif__es8311 COMPONENT_LIB)
+target_compile_definitions(${es8311_lib} PRIVATE
+    i2c_master_write_to_device=xc_es8311_write
+    i2c_master_write_read_device=xc_es8311_read)
+target_link_libraries(${es8311_lib} PUBLIC idf::esp_driver_gpio)
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-error=overflow)

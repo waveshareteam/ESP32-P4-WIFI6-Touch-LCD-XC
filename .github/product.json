@@ -37,6 +37,11 @@
           ]
         }
       ]
+    },
+    "ci_routing": {
+      "esp_idf_shared_patterns": [
+        "examples/common/xc_display/**"
+      ]
     }
   }
 }

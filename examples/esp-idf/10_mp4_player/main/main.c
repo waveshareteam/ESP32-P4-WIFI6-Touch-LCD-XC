@@ -21,6 +21,7 @@
 #include "driver/gpio.h"
 
 #include "xc_display.h"
+#include "esp_lcd_panel_ops.h"
 #include "sd_pwr_ctrl_by_on_chip_ldo.h"
 #include "esp_vfs_fat.h"
 #include "app_stream_adapter.h"

@@ -4,6 +4,8 @@
 
 从[示例列表](../README_ZH.md)进入工程。请在新终端激活 ESP-IDF v6.1.1。示例使用 `waveshare/waveshare_boards` 0.3.9 的 XC 定义。在工程目录先运行 Board Manager，再设置目标。在 PowerShell 中先执行 `$env:IDF_TARGET="esp32p4"`，随后去掉选板命令前的行内环境变量。
 
+首次构建请在没有生成配置的工程目录中执行选板命令。已有 `sdkconfig` 时，先备份并移出该文件再切换目标或屏幕，否则 Board Manager 可能只做一致性检查，遗漏新设备配置。
+
 | 工程 | 3.4C · 800 × 800 | 4C · 720 × 720 |
 | --- | --- | --- |
 | ESP-IDF 07–12 | 默认 | 在 menuconfig 中启用 **XC round display → Use the 4C panel** |

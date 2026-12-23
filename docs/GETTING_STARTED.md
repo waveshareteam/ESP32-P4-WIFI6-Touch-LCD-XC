@@ -4,6 +4,8 @@
 
 Use the [example list](../README.md) to open a project. Activate ESP-IDF v6.1.1 in a fresh terminal. The examples use the XC definition from `waveshare/waveshare_boards` 0.3.9. Run Board Manager in the project directory before setting the target. In PowerShell set `$env:IDF_TARGET="esp32p4"` and omit the inline shell assignment.
 
+Start with a fresh project configuration. If `sdkconfig` already exists, save a copy outside the project before changing the target or panel. Remove the local generated configuration before selecting the board again so that Board Manager loads its device defaults.
+
 | Project | 3.4C · 800 × 800 | 4C · 720 × 720 |
 | --- | --- | --- |
 | ESP-IDF 07–12 | Default | Enable **XC round display → Use the 4C panel** in menuconfig |

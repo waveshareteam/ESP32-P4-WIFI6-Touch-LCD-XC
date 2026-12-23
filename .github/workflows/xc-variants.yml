@@ -1,0 +1,281 @@
+name: XC variants
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Optional XC ESP-IDF project selector
+      sketch:
+        description: Optional XC Arduino sketch selector
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xc-variants-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ESP32_INDEX_URL: "https://espressif.github.io/arduino-esp32/package_esp32_index.json"
+  BSP_REFERENCE_VERSION: "0.3.9"
+  BSP_REFERENCE_SOURCE_SHA: "ea1460dd27fbe620810666b599d283141ce2b08b"
+  BSP_REFERENCE_SOURCE_TREE: "80faf7895970876eb6c5697cb05bc01e061add07"
+  BSP_REFERENCE_COMPONENT_TREE: "a4e996256f0e51df44fbc4e65d68dc394c987a06"
+  BSP_REFERENCE_RELATIONSHIP: "reference-only"
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      has_idf: ${{ steps.route.outputs.has_idf }}
+      has_arduino: ${{ steps.route.outputs.has_arduino }}
+      has_firmware: ${{ steps.route.outputs.has_firmware }}
+      idf_matrix: ${{ steps.route.outputs.idf_matrix }}
+      arduino_matrix: ${{ steps.route.outputs.arduino_matrix }}
+      firmware_matrix: ${{ steps.route.outputs.firmware_matrix }}
+      core: ${{ steps.route.outputs.core }}
+      fqbn: ${{ steps.route.outputs.fqbn }}
+      board: ${{ steps.route.outputs.board }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Check XC profiles, firmware and serial output
+        run: |
+          python -m unittest discover -s .github/tests -p "test_*.py"
+          python .github/scripts/repo_self_check.py
+      - id: route
+        shell: bash
+        env:
+          PROJECT: ${{ inputs.project }}
+          SKETCH: ${{ inputs.sketch }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          args=()
+          if [[ -n "$PROJECT" || -n "$SKETCH" ]]; then
+            if [[ -n "$PROJECT" ]]; then args+=(--manual-idf "$PROJECT"); fi
+            if [[ -n "$SKETCH" ]]; then args+=(--manual-arduino "$SKETCH"); fi
+          elif [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then
+            args+=(--all)
+          else
+            args+=(--base-ref "$BASE" --head-ref "$HEAD")
+          fi
+          python .github/scripts/ci_change_router.py --strict-unknown "${args[@]}"
+      - name: Audit changed Markdown on pull requests
+        if: github.event_name == 'pull_request' && steps.route.outputs.docs_only != 'true'
+        run: >-
+          python .github/scripts/audit_markdown.py .
+          --base "${{ github.event.pull_request.base.sha }}"
+          --config .github/scripts/markdown-audit-config.json
+
+      - name: Audit documentation-only pull requests
+        if: github.event_name == 'pull_request' && steps.route.outputs.docs_only == 'true'
+        run: >-
+          python .github/scripts/audit_markdown.py .
+          --base "${{ github.event.pull_request.base.sha }}"
+          --expect-docs-only
+          --config .github/scripts/markdown-audit-config.json
+
+      - name: Audit the repository Markdown inventory
+        if: github.event_name != 'pull_request'
+        run: >-
+          python .github/scripts/audit_markdown.py . --all
+          --config .github/scripts/markdown-audit-config.json
+
+  idf:
+    name: Build ${{ matrix.project_name }} / ${{ matrix.profile_id }} / ${{ matrix.variant }} / ${{ matrix.configuration }} (${{ matrix.idf_version }})
+    needs: discover
+    if: needs.discover.outputs.has_idf == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.discover.outputs.idf_matrix) }}
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Build with ESP-IDF
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: ${{ matrix.idf_version }}
+          target: esp32p4
+          path: ${{ matrix.project }}
+          command: |
+            python -m pip install --upgrade esp-bmgr-assist &&
+            IDF_TARGET=esp32p4 idf.py bmgr -b ${{ needs.discover.outputs.board }} &&
+            ${{ matrix.command }}
+
+      - name: Package flashable example artifact
+        id: package
+        shell: bash
+        env:
+          ARTIFACT_KEY: ${{ matrix.artifact_key }}
+        run: |
+          set -euo pipefail
+          git_sha="$(git rev-parse HEAD)"
+          output="$RUNNER_TEMP/example-artifacts/$ARTIFACT_KEY"
+          python .github/scripts/package_build_artifact.py esp-idf \
+            --build-dir "${{ matrix.project }}/build" --output-dir "$output" \
+            --product-label "ESP32-P4-WIFI6-Touch-LCD-XC" --variant "${{ matrix.variant }}" \
+            --variant-id "${{ matrix.variant_id }}" \
+            --resolution "${{ matrix.resolution }}" --configuration "${{ matrix.configuration }}" \
+            --framework-version "${{ matrix.idf_version }}" --target esp32p4 \
+            --project "${{ matrix.project }}" --profile-id "${{ matrix.profile_id }}" \
+            --sdkconfig "${{ matrix.project }}/sdkconfig" --git-sha "$git_sha"
+          echo "name=${ARTIFACT_KEY}-${git_sha:0:12}" >> "$GITHUB_OUTPUT"
+          echo "path=$output" >> "$GITHUB_OUTPUT"
+
+      - name: Upload flashable example artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: ${{ steps.package.outputs.path }}
+          if-no-files-found: error
+          retention-days: ${{ github.event_name == 'pull_request' && 14 || 30 }}
+
+  arduino:
+    name: Build ${{ matrix.sketch_name }} / ${{ matrix.profile_id }} (${{ matrix.screen }})
+    needs: discover
+    if: needs.discover.outputs.has_arduino == 'true'
+    env:
+      ARDUINO_CORE_VERSION: ${{ needs.discover.outputs.core }}
+      ARDUINO_FQBN: ${{ needs.discover.outputs.fqbn }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.discover.outputs.arduino_matrix) }}
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Set up Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Install Arduino-ESP32
+        shell: bash
+        run: |
+          set -euo pipefail
+          arduino-cli core update-index --additional-urls "$ESP32_INDEX_URL"
+          arduino-cli core install "esp32:esp32@$ARDUINO_CORE_VERSION" \
+            --additional-urls "$ESP32_INDEX_URL"
+
+      - name: Compile sketch
+        shell: bash
+        env:
+          SKETCH_NAME: ${{ matrix.sketch_name }}
+          SKETCH_PATH: ${{ matrix.sketch }}
+          SCREEN_NAME: ${{ matrix.screen }}
+          SCREEN_DEFINE: ${{ matrix.screen_define }}
+        run: |
+          set -euo pipefail
+          library_root="$GITHUB_WORKSPACE/examples/arduino/libraries"
+          build_path="$RUNNER_TEMP/arduino-build/$SKETCH_NAME/$SCREEN_NAME"
+
+          arduino-cli compile \
+            --fqbn "$ARDUINO_FQBN" \
+            --warnings all \
+            --libraries "$library_root" \
+            --build-path "$build_path" \
+            --build-property "compiler.cpp.extra_flags=-DCURRENT_SCREEN=$SCREEN_DEFINE" \
+            "$SKETCH_PATH"
+
+      - name: Package flashable example artifact
+        id: package
+        shell: bash
+        env:
+          ARTIFACT_KEY: ${{ matrix.artifact_key }}
+        run: |
+          set -euo pipefail
+          git_sha="$(git rev-parse HEAD)"
+          build_path="$RUNNER_TEMP/arduino-build/${{ matrix.sketch_name }}/${{ matrix.screen }}"
+          output="$RUNNER_TEMP/example-artifacts/$ARTIFACT_KEY"
+          zip_output="$RUNNER_TEMP/example-artifacts/${ARTIFACT_KEY}.zip"
+          test "$BSP_REFERENCE_RELATIONSHIP" = "reference-only"
+          python .github/scripts/package_build_artifact.py arduino \
+            --build-dir "$build_path" --output-dir "$output" \
+            --zip-output "$zip_output" \
+            --product-label "ESP32-P4-WIFI6-Touch-LCD-XC" --variant "${{ matrix.variant }}" \
+            --variant-id "${{ matrix.variant_id }}" \
+            --resolution "${{ matrix.resolution }}" --configuration "${{ matrix.configuration }}" \
+            --framework-version "$ARDUINO_CORE_VERSION" --target esp32p4 \
+            --project "${{ matrix.sketch }}" --sketch "${{ matrix.sketch_name }}" \
+            --fqbn "$ARDUINO_FQBN" --profile-id "${{ matrix.profile_id }}" \
+            --build-options "$build_path/build.options.json" \
+            --source-root "$GITHUB_WORKSPACE" --git-sha "$git_sha" \
+            --bsp-sha "$BSP_REFERENCE_SOURCE_SHA" \
+            --bsp-source-tree "$BSP_REFERENCE_SOURCE_TREE" \
+            --bsp-component-tree "$BSP_REFERENCE_COMPONENT_TREE" \
+            --bsp-version "$BSP_REFERENCE_VERSION"
+          validation_args=(
+            --target esp32p4 --product-sha "$git_sha"
+            --fqbn "$ARDUINO_FQBN" --framework-version "$ARDUINO_CORE_VERSION"
+            --bsp-sha "$BSP_REFERENCE_SOURCE_SHA"
+            --bsp-source-tree "$BSP_REFERENCE_SOURCE_TREE"
+            --bsp-component-tree "$BSP_REFERENCE_COMPONENT_TREE"
+            --bsp-version "$BSP_REFERENCE_VERSION" --bsp-linked false
+            --build-dir "$build_path" --build-options "$build_path/build.options.json"
+            --source-root "$GITHUB_WORKSPACE"
+          )
+          python .github/scripts/validate_flash_artifact.py "$output" "${validation_args[@]}"
+          python .github/scripts/validate_flash_artifact.py "$zip_output" \
+            --equivalent-directory "$output" "${validation_args[@]}"
+          echo "name=${ARTIFACT_KEY}-${git_sha:0:12}" >> "$GITHUB_OUTPUT"
+          echo "path=$zip_output" >> "$GITHUB_OUTPUT"
+
+      - name: Upload flashable example artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: ${{ steps.package.outputs.path }}
+          if-no-files-found: error
+          retention-days: ${{ github.event_name == 'pull_request' && 14 || 30 }}
+
+  firmware:
+    name: Build maintained firmware / ${{ matrix.variant }} / ${{ matrix.profile_id }}
+    needs: discover
+    if: needs.discover.outputs.has_firmware == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.discover.outputs.firmware_matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Build ESP-IDF firmware profile and panel variant
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: ${{ matrix.idf_version }}
+          target: esp32p4
+          path: ${{ matrix.project }}
+          command: ${{ matrix.command }}
+      - id: package
+        shell: bash
+        env:
+          ARTIFACT_KEY: ${{ matrix.artifact_key }}
+        run: |
+          set -euo pipefail
+          git_sha="$(git rev-parse HEAD)"
+          output="$RUNNER_TEMP/firmware-artifacts/$ARTIFACT_KEY"
+          python .github/scripts/package_build_artifact.py esp-idf \
+            --build-dir "${{ matrix.project }}/${{ matrix.build_dir }}" --output-dir "$output" \
+            --product-label "ESP32-P4-WIFI6-Touch-LCD-XC" --variant "${{ matrix.variant }}" --variant-id "${{ matrix.variant_id }}" \
+            --resolution "${{ matrix.resolution }}" --configuration default --framework-version ${{ matrix.idf_version }} --target esp32p4 \
+            --project "${{ matrix.project }}" --profile-id "${{ matrix.profile_id }}" --artifact-kind maintained-firmware \
+            --sdkconfig "${{ matrix.project }}/${{ matrix.sdkconfig }}" --scope "maintained firmware" --git-sha "$git_sha"
+          echo "name=${ARTIFACT_KEY}-${git_sha:0:12}" >> "$GITHUB_OUTPUT"
+          echo "path=$output" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: ${{ steps.package.outputs.path }}
+          if-no-files-found: error
+          retention-days: ${{ github.event_name == 'pull_request' && 14 || 30 }}

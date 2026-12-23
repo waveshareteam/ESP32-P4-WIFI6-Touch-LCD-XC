@@ -12,11 +12,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / ".github" / "scripts" / "ci_change_router.py"
-IDF_WORKFLOW = ROOT / ".github" / "workflows" / "esp-idf-projects.yml"
-ARDUINO_WORKFLOW = ROOT / ".github" / "workflows" / "arduino-projects.yml"
-FIRMWARE_WORKFLOW = ROOT / ".github" / "workflows" / "maintained-firmware.yml"
+IDF_WORKFLOW = ROOT / ".github" / "workflows" / "xc-variants.yml"
+ARDUINO_WORKFLOW = ROOT / ".github" / "workflows" / "xc-variants.yml"
+FIRMWARE_WORKFLOW = ROOT / ".github" / "workflows" / "xc-variants.yml"
 FIRMWARE_BUILD_SCRIPT = ROOT / ".github" / "scripts" / "build_maintained_firmware.sh"
-POLICY_WORKFLOW = ROOT / ".github" / "workflows" / "documentation.yml"
+POLICY_WORKFLOW = ROOT / ".github" / "workflows" / "xc-variants.yml"
 ROUTING_AUDIT_CONFIG = ROOT / ".github" / "scripts" / "ci-routing-audit-config.json"
 SPEC = importlib.util.spec_from_file_location("ci_change_router", SCRIPT)
 assert SPEC and SPEC.loader
@@ -42,10 +42,11 @@ class RouterTests(unittest.TestCase):
         self.assertEqual(12, len(self.idf))
         self.assertEqual(10, len(self.arduino))
         matrix = router.idf_matrix(sorted(self.idf))["include"]
-        self.assertEqual(40, len(matrix))
+        self.assertEqual(20, len(matrix))
+        self.assertEqual({"v6.1.1"}, {entry["idf_version"] for entry in matrix})
         arduino_matrix = router.arduino_matrix(sorted(self.arduino))["include"]
         self.assertEqual(20, len(arduino_matrix))
-        self.assertEqual(40, len({entry["artifact_key"] for entry in matrix}))
+        self.assertEqual(20, len({entry["artifact_key"] for entry in matrix}))
         self.assertEqual({"rev3_x"}, {entry["profile_id"] for entry in matrix})
         self.assertEqual({"rev3_x"}, {entry["profile_id"] for entry in arduino_matrix})
         self.assertEqual({"3.4C", "4C"}, {entry["variant"] for entry in matrix if entry["project"] in router.DISPLAY_PROJECTS})
@@ -63,12 +64,12 @@ class RouterTests(unittest.TestCase):
 
     def test_phone_matrix_has_34c_and_4c_variants(self) -> None:
         entries = router.idf_matrix([router.PHONE_PROJECT])["include"]
-        self.assertEqual(4, len(entries))
+        self.assertEqual(2, len(entries))
         display_34c = [entry for entry in entries if entry["variant"] == "3.4C"]
         display_4c = [entry for entry in entries if entry["variant"] == "4C"]
-        self.assertEqual(2, len(display_34c))
+        self.assertEqual(1, len(display_34c))
         self.assertTrue(all("sdkconfig.ci.3_4c" in entry["command"] for entry in display_34c))
-        self.assertEqual(2, len(display_4c))
+        self.assertEqual(1, len(display_4c))
         self.assertTrue(
             all("sdkconfig.defaults;sdkconfig.ci.4c" in entry["command"] for entry in display_4c)
         )
@@ -79,10 +80,10 @@ class RouterTests(unittest.TestCase):
             entry for entry in matrix
             if entry["project_name"][:2] in {"01", "02", "03", "04", "05", "06"}
         ]
-        self.assertEqual(12, len(non_display))
+        self.assertEqual(6, len(non_display))
         self.assertTrue(all(entry["command"] == "idf.py build" for entry in non_display))
         project01 = [entry for entry in non_display if entry["project_name"].startswith("01_")]
-        self.assertEqual(2, len(project01))
+        self.assertEqual(1, len(project01))
         self.assertTrue(all("SDKCONFIG_DEFAULTS" not in entry["command"] for entry in project01))
 
     def test_phone_display_and_flash_defaults_match_the_product(self) -> None:
@@ -91,21 +92,17 @@ class RouterTests(unittest.TestCase):
         display_4c = (project / "sdkconfig.ci.4c").read_text(encoding="utf-8")
         self.assertIn("CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y", defaults)
         self.assertIn('CONFIG_ESPTOOLPY_FLASHSIZE="32MB"', defaults)
-        self.assertIn("CONFIG_BSP_LCD_TYPE_800_800_3_4_INCH=y", defaults)
-        self.assertNotIn("720_1280_7_INCH", defaults)
-        self.assertIn("CONFIG_BSP_LCD_TYPE_720_720_4_INCH=y", display_4c)
-        self.assertIn(
-            "# CONFIG_BSP_LCD_TYPE_800_800_3_4_INCH is not set", display_4c
-        )
+        self.assertIn("CONFIG_XC_LCD_4C=n", (project / "sdkconfig.ci.3_4c").read_text())
+        self.assertIn("CONFIG_XC_LCD_4C=y", display_4c)
 
     def test_usb_vendor_only_matrix_is_explicit(self) -> None:
         entries = router.idf_matrix([router.USB_PROJECT])["include"]
-        self.assertEqual(8, len(entries))
+        self.assertEqual(4, len(entries))
         vendor = [entry for entry in entries if entry["configuration"] == "vendor-only"]
-        self.assertEqual(4, len(vendor))
+        self.assertEqual(2, len(vendor))
         self.assertTrue(all("sdkconfig.ci.vendor-only" in entry["command"] for entry in vendor))
         self.assertTrue(
-            all("USB_DEVICE_UAC_COMPONENT=OFF" in entry["command"] for entry in vendor)
+            all("USB_DEVICE_UAC_COMPONENT" not in entry["command"] for entry in vendor)
         )
         self.assertEqual({"3.4C", "4C"}, {entry["variant"] for entry in vendor})
         self.assertTrue(all("sdkconfig.defaults.esp32p4" in entry["command"] for entry in entries))
@@ -114,7 +111,7 @@ class RouterTests(unittest.TestCase):
         project = "examples/esp-idf/08_lvgl_demo_v9"
         route = router.route_changes([router.Change("M", (project + "/main/main.c",))], self.idf, self.arduino)
         entries = router.idf_matrix(route["idf_projects"])["include"]
-        self.assertEqual(4, len(entries))
+        self.assertEqual(2, len(entries))
         self.assertEqual({"3.4C", "4C"}, {entry["variant"] for entry in entries})
         self.assertTrue(all((ROOT / project / ("sdkconfig.ci.3_4c" if entry["variant"] == "3.4C" else "sdkconfig.ci.4c")).is_file() for entry in entries))
 
@@ -126,10 +123,8 @@ class RouterTests(unittest.TestCase):
         descriptors = (
             project / "main" / "tusb" / "usb_descriptors.c"
         ).read_text(encoding="utf-8")
-        self.assertIn('option(USB_DEVICE_UAC_COMPONENT', cmake)
-        self.assertIn('set(ENV{USB_DEVICE_UAC_COMPONENT} "enabled")', cmake)
-        self.assertIn('set(ENV{USB_DEVICE_UAC_COMPONENT} "disabled")', cmake)
-        self.assertIn('$USB_DEVICE_UAC_COMPONENT == enabled', manifest)
+        self.assertNotIn("USB_DEVICE_UAC_COMPONENT", cmake)
+        self.assertIn('$CONFIG{UAC_AUDIO_ENABLE} == True', manifest)
         self.assertIn("# CONFIG_UAC_AUDIO_ENABLE is not set", overlay)
         self.assertIn(
             '#if CONFIG_UAC_AUDIO_ENABLE\n#include "uac_config.h"\n#include "uac_descriptors.h"',
@@ -163,8 +158,8 @@ class RouterTests(unittest.TestCase):
     def test_flash_helper_changes_are_classified_non_build_policy(self) -> None:
         route = router.route_changes(
             [
-                router.Change("M", ("Flash-CI-Firmware.cmd",)),
-                router.Change("M", ("scripts/Flash-CI-Firmware.ps1",)),
+                router.Change("M", ("docs/xc-flasher/Flash-CI-Firmware.cmd",)),
+                router.Change("M", ("docs/xc-flasher/Flash-CI-Firmware.ps1",)),
             ],
             self.idf,
             self.arduino,
@@ -214,7 +209,7 @@ class RouterTests(unittest.TestCase):
 
     def test_global_workflow_and_shared_router_inputs_select_expected_matrices(self) -> None:
         workflow_route = router.route_changes(
-            [router.Change("M", (".github/workflows/esp-idf-projects.yml",))],
+            [router.Change("M", ("examples/common/xc_display/xc_display.c",))],
             self.idf,
             self.arduino,
         )
@@ -243,11 +238,11 @@ class RouterTests(unittest.TestCase):
             audit_config["global_build_patterns"],
         )
         self.assertNotIn(
-            ".github/workflows/maintained-firmware.yml",
+            ".github/scripts/build_maintained_firmware.sh",
             audit_config["global_build_patterns"],
         )
         self.assertIn(
-            ".github/workflows/maintained-firmware.yml",
+            ".github/scripts/build_maintained_firmware.sh",
             audit_config["ignore_build_patterns"],
         )
 
@@ -262,7 +257,7 @@ class RouterTests(unittest.TestCase):
                     self.idf,
                     self.arduino,
                 )
-                self.assertEqual(40, len(router.idf_matrix(route["idf_projects"])["include"]))
+                self.assertEqual(20, len(router.idf_matrix(route["idf_projects"])["include"]))
                 self.assertEqual(
                     20,
                     len(router.arduino_matrix(route["arduino_sketches"])["include"]),
@@ -327,8 +322,8 @@ class RouterTests(unittest.TestCase):
                 self.assertFalse(route["firmware_selected"])
                 self.assertEqual([], router.firmware_matrix(route["firmware_selected"])["include"])
 
-    def test_maintained_workflow_selects_only_firmware(self) -> None:
-        route = router.route_changes([router.Change("M", (".github/workflows/maintained-firmware.yml",))], self.idf, self.arduino)
+    def test_maintained_script_selects_only_firmware(self) -> None:
+        route = router.route_changes([router.Change("M", (".github/scripts/build_maintained_firmware.sh",))], self.idf, self.arduino)
         self.assertEqual([], route["idf_projects"])
         self.assertEqual([], route["arduino_sketches"])
         self.assertTrue(route["firmware_selected"])
@@ -416,30 +411,30 @@ class RouterTests(unittest.TestCase):
     def test_cli_manual_and_all_routes_emit_complete_matrices(self) -> None:
         manual = self.run_router_cli("--manual-idf", router.PHONE_PROJECT)
         self.assertEqual(0, manual.returncode, manual.stderr)
-        self.assertEqual(4, len(json.loads(manual.stdout)["idf_matrix"]["include"]))
+        self.assertEqual(2, len(json.loads(manual.stdout)["idf_matrix"]["include"]))
 
         all_projects = self.run_router_cli("--all")
         self.assertEqual(0, all_projects.returncode, all_projects.stderr)
-        self.assertEqual(40, len(json.loads(all_projects.stdout)["idf_matrix"]["include"]))
+        self.assertEqual(20, len(json.loads(all_projects.stdout)["idf_matrix"]["include"]))
 
     def test_esp_idf_workflow_consumes_router_cli_outputs(self) -> None:
         workflow = IDF_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn('--manual-idf "$MANUAL_PROJECT"', workflow)
-        self.assertIn("ci_change_router.py --all", workflow)
-        self.assertIn("matrix: ${{ steps.route.outputs.idf_matrix }}", workflow)
-        self.assertIn("if: needs.discover.outputs.has_projects == 'true'", workflow)
-        self.assertIn("command: ${{ matrix.command }}", workflow)
+        self.assertIn('--manual-idf "$PROJECT"', workflow)
+        self.assertIn("args+=(--all)", workflow)
+        self.assertIn("idf_matrix: ${{ steps.route.outputs.idf_matrix }}", workflow)
+        self.assertIn("if: needs.discover.outputs.has_idf == 'true'", workflow)
+        self.assertIn("idf.py bmgr -b ${{ needs.discover.outputs.board }}", workflow)
         self.assertIn("package_build_artifact.py esp-idf", workflow)
         self.assertIn("actions/upload-artifact@v7", workflow)
         self.assertIn("retention-days: ${{ github.event_name == 'pull_request' && 14 || 30 }}", workflow)
 
     def test_arduino_workflow_consumes_router_cli_outputs(self) -> None:
         workflow = ARDUINO_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn('--manual-arduino "$MANUAL_SKETCH"', workflow)
-        self.assertIn("ci_change_router.py --all", workflow)
-        self.assertIn("matrix: ${{ steps.route.outputs.arduino_matrix }}", workflow)
-        self.assertIn("has_sketches: ${{ steps.route.outputs.has_arduino }}", workflow)
-        self.assertIn("if: needs.discover.outputs.has_sketches == 'true'", workflow)
+        self.assertIn('--manual-arduino "$SKETCH"', workflow)
+        self.assertIn("args+=(--all)", workflow)
+        self.assertIn("arduino_matrix: ${{ steps.route.outputs.arduino_matrix }}", workflow)
+        self.assertIn("has_arduino: ${{ steps.route.outputs.has_arduino }}", workflow)
+        self.assertIn("if: needs.discover.outputs.has_arduino == 'true'", workflow)
         self.assertIn("package_build_artifact.py arduino", workflow)
         self.assertIn("actions/upload-artifact@v7", workflow)
 

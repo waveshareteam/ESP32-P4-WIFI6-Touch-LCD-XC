@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Classify repository changes and emit the complete product CI route.
-
-This script is the single source of truth for the ESP-IDF and Arduino build
-matrices.  It deliberately keeps the maintained ``firmware/`` tree outside the
-example matrices while making that decision visible to policy jobs.
-"""
+"""Route XC panel, silicon and segmented firmware checks alongside shared Build."""
 
 from __future__ import annotations
 
@@ -21,7 +16,8 @@ from pathlib import Path
 IDF_ROOT = Path("examples/esp-idf")
 ARDUINO_ROOT = Path("examples/arduino/examples")
 ARDUINO_LIBRARY_ROOT = "examples/arduino/libraries"
-DEFAULT_IDF_VERSIONS = tuple(json.loads((Path(__file__).resolve().parents[1] / "product.json").read_text())["esp_idf"]["versions"])
+PRODUCT = json.loads((Path(__file__).resolve().parents[1] / "product.json").read_text())
+DEFAULT_IDF_VERSIONS = tuple(PRODUCT["esp_idf"]["versions"])
 # Product examples and maintained firmware target ESP32-P4 rev3.x by default.
 DEFAULT_PROFILE_ID = "rev3_x"
 FIRMWARE_PROJECT = "examples/factory"
@@ -44,41 +40,27 @@ DISPLAY_BASE_DEFAULTS = {
 }
 
 GLOBAL_BOTH_PATHS = {
+    ".github/product.json",
+    ".github/workflows/build.yml",
+    ".github/workflows/xc-variants.yml",
     ".gitattributes",
     ".github/scripts/ci_change_router.py",
     ".github/scripts/package_build_artifact.py",
     ".github/scripts/validate_flash_artifact.py",
 }
-FIRMWARE_GLOBAL_PATHS = {
-    ".github/scripts/build_maintained_firmware.sh",
-    ".github/workflows/maintained-firmware.yml",
-}
-# Keep the legacy classifier paths as routing inputs so their deletion or a
-# later rename still selects the matrix whose behavior changed.
-IDF_GLOBAL_PATHS = {
-    ".github/scripts/discover_esp_idf_projects.py",
-    ".github/workflows/esp-idf-projects.yml",
-}
-ARDUINO_GLOBAL_PATHS = {
-    ".github/scripts/discover_arduino_sketches.py",
-    ".github/workflows/arduino-projects.yml",
-}
+FIRMWARE_GLOBAL_PATHS = {".github/scripts/build_maintained_firmware.sh"}
 NON_BUILD_PATHS = {
     ".gitignore",
     "LICENSE",
-    "Flash-CI-Firmware.cmd",
-    ".github/workflows/documentation.yml",
     ".github/scripts/audit_markdown.py",
     ".github/scripts/ci-routing-audit-config.json",
     ".github/scripts/markdown-audit-config.json",
     ".github/scripts/repo_self_check.py",
-    "scripts/Flash-CI-Firmware.ps1",
 }
 NON_BUILD_PREFIXES = (
     ".github/ISSUE_TEMPLATE/",
     ".github/PULL_REQUEST_TEMPLATE/",
     ".github/tests/",
-    "assets/",
     "docs/",
     "hardware/",
 )
@@ -262,9 +244,9 @@ def route_changes(
         if path_is_release_artifact(path):
             release_paths.add(path)
 
-        if path == "firmware" or path.startswith("firmware/"):
+        if path.startswith(("firmware/", FIRMWARE_PROJECT + "/")):
             firmware_paths.add(path)
-            if not path_is_documentation(path) and not path_is_release_artifact(path):
+            if path.startswith(FIRMWARE_PROJECT + "/") and not path_is_documentation(path) and not path_is_release_artifact(path):
                 firmware_selected = True
             continue
         if path_is_documentation(path):
@@ -279,11 +261,8 @@ def route_changes(
         if path in FIRMWARE_GLOBAL_PATHS:
             firmware_selected = True
             continue
-        if path in IDF_GLOBAL_PATHS or path == "config" or path.startswith("config/"):
+        if path.startswith("examples/common/"):
             selected_idf.update(known_idf)
-            continue
-        if path in ARDUINO_GLOBAL_PATHS:
-            selected_arduino.update(known_arduino)
             continue
         if path == ARDUINO_LIBRARY_ROOT or path.startswith(ARDUINO_LIBRARY_ROOT + "/"):
             selected_arduino.update(known_arduino)
@@ -307,7 +286,10 @@ def route_changes(
             selected_arduino.update(known_arduino)
             continue
 
-        unknown_paths.add(path)
+        # Removed or renamed inputs can no longer be classified from the
+        # current checkout. Rebuild all surfaces on those transitions.
+        if not any(change.paths[0] == path and change.status.startswith(("R", "D")) for change in changes):
+            unknown_paths.add(path)
         selected_idf.update(known_idf)
         selected_arduino.update(known_arduino)
         firmware_selected = True
@@ -349,15 +331,11 @@ def idf_matrix(projects: list[str]) -> dict[str, list[dict[str, str]]]:
             for configuration in configurations:
                 if project in DISPLAY_PROJECTS:
                     defaults = list(DISPLAY_BASE_DEFAULTS.get(project, ("sdkconfig.defaults",)))
-                    # Project 11 already records 3.4C in its default file, but an
-                    # explicit overlay keeps the matrix contract uniform.
                     defaults.append("sdkconfig.ci.3_4c" if variant["screen"] == "3.4C" else "sdkconfig.ci.4c")
                     vendor_only = configuration == "vendor-only"
                     if vendor_only:
                         defaults.append("sdkconfig.ci.vendor-only")
                     command_parts = []
-                    if vendor_only:
-                        command_parts.append('-D "USB_DEVICE_UAC_COMPONENT=OFF"')
                     command_parts.append('-D "SDKCONFIG_DEFAULTS=' + ";".join(defaults) + '"')
                     command_parts.append("build")
                     command = "idf.py " + " ".join(command_parts)
@@ -398,7 +376,7 @@ def arduino_matrix(sketches: list[str]) -> dict[str, list[dict[str, str]]]:
                 "profile_id": DEFAULT_PROFILE_ID,
                 "variant": variant["screen"],
                 "artifact_key": "-".join((
-                    "xc", variant["variant_id"], "arduino", "3-3-11",
+                    "xc", variant["variant_id"], "arduino", PRODUCT["arduino"]["core"].replace(".", "-"),
                     DEFAULT_PROFILE_ID,
                     Path(sketch).name, "default",
                 )),
@@ -416,6 +394,7 @@ def firmware_matrix(selected: bool) -> dict[str, list[dict[str, str]]]:
     return {"include": [
         {
             "project": FIRMWARE_PROJECT,
+            "idf_version": PRODUCT["factory_firmware"]["esp_idf"],
             "project_name": "brookesia",
             "profile_id": profile,
             "variant": variant["screen"],
@@ -454,6 +433,9 @@ def emit_route(route: dict[str, object]) -> None:
 
     compact = lambda value: json.dumps(value, separators=(",", ":"))
     outputs = {
+        "core": PRODUCT["arduino"]["core"],
+        "fqbn": PRODUCT["arduino"]["fqbn"],
+        "board": PRODUCT["board_manager"]["board"],
         "idf_matrix": compact(route["idf_matrix"]),
         "has_idf": str(route["has_idf"]).lower(),
         "idf_projects": ",".join(idf_projects),

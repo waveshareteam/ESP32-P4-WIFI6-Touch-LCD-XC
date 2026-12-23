@@ -12,7 +12,7 @@ $Repo = 'waveshareteam/ESP32-P4-WIFI6-Touch-LCD-XC'
 $DefaultStartIndex = 1
 $FlashLimit = 32MB
 $ManifestSchema = 3
-$ArduinoWorkflowPath = Join-Path ([System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))) '.github\workflows\arduino-projects.yml'
+$ArduinoWorkflowPath = Join-Path ([System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))) '.github\workflows\xc-variants.yml'
 
 function Resolve-Executable([string]$Name, [string[]]$Fallbacks) {
     $command = Get-Command $Name -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -48,7 +48,7 @@ function Resolve-PythonWithEsptool {
     throw 'No Python interpreter with esptool was found.'
 }
 
-$RepoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$RepoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $RouterPath = Join-Path $RepoRoot '.github\scripts\ci_change_router.py'
 $LocalApplicationData = [System.Environment]::GetEnvironmentVariable('LOCALAPPDATA')
 if ([string]::IsNullOrWhiteSpace($LocalApplicationData)) { $LocalApplicationData = [System.IO.Path]::GetTempPath() }
@@ -66,7 +66,8 @@ function Get-ExpectedArduinoIdentity {
         'BSP_REFERENCE_COMPONENT_TREE',
         'BSP_REFERENCE_RELATIONSHIP'
     )
-    $values = @{}
+    $product = Get-Content -Raw (Join-Path $RepoRoot '.github/product.json') | ConvertFrom-Json
+    $values = @{ ARDUINO_CORE_VERSION = $product.arduino.core; ARDUINO_FQBN = $product.arduino.fqbn }
     foreach ($line in [System.IO.File]::ReadAllLines($ArduinoWorkflowPath)) {
         $match = [regex]::Match($line, '^\s{2}([A-Z0-9_]+):\s+"([^"]+)"\s*$')
         if (-not $match.Success -or $match.Groups[1].Value -notin $required) { continue }
@@ -78,7 +79,7 @@ function Get-ExpectedArduinoIdentity {
     foreach ($key in @('BSP_REFERENCE_SOURCE_SHA', 'BSP_REFERENCE_SOURCE_TREE', 'BSP_REFERENCE_COMPONENT_TREE')) {
         if ([string]$values[$key] -cnotmatch '^[0-9a-f]{40}$') { throw "Arduino workflow $key must be a lowercase full Git object ID." }
     }
-    if ([string]$values['ARDUINO_CORE_VERSION'] -ne '3.3.11' -or [string]$values['ARDUINO_FQBN'] -notmatch '^esp32:esp32:esp32p4:ChipVariant=postv3,' -or [string]$values['BSP_REFERENCE_VERSION'] -ne '3.0.1' -or [string]$values['BSP_REFERENCE_RELATIONSHIP'] -ne 'reference-only') { throw 'Arduino workflow identity is outside the XC rev3 artifact contract.' }
+    if ([string]$values['ARDUINO_CORE_VERSION'] -ne '3.3.11' -or [string]$values['ARDUINO_FQBN'] -notmatch '^esp32:esp32:esp32p4:ChipVariant=postv3,' -or [string]$values['BSP_REFERENCE_VERSION'] -ne '0.3.9' -or [string]$values['BSP_REFERENCE_RELATIONSHIP'] -ne 'reference-only') { throw 'Arduino workflow identity is outside the XC rev3 artifact contract.' }
     return [pscustomobject]@{
         CoreVersion = [string]$values['ARDUINO_CORE_VERSION']
         Fqbn = [string]$values['ARDUINO_FQBN']
@@ -98,22 +99,22 @@ function Get-CiItems([string]$PythonExe) {
     $idf = @($route.idf_matrix.include)
     $arduino = @($route.arduino_matrix.include)
     $firmware = @($route.firmware_matrix.include)
-    if ($idf.Count -ne 40 -or $arduino.Count -ne 20 -or $firmware.Count -ne 2) { throw "CI router matrix must contain 40 ESP-IDF, 20 Arduino, and 2 maintained-firmware entries; got $($idf.Count), $($arduino.Count), and $($firmware.Count)." }
+    if ($idf.Count -ne 20 -or $arduino.Count -ne 20 -or $firmware.Count -ne 4) { throw "CI router matrix must contain 20 ESP-IDF, 20 Arduino, and 4 maintained-firmware entries; got $($idf.Count), $($arduino.Count), and $($firmware.Count)." }
     $arduinoIdentity = Get-ExpectedArduinoIdentity
     $items = @(); $index = 1
     foreach ($entry in $idf) {
-        if ($entry.idf_version -notin @('v5.5.5', 'v6.0.2') -or $entry.variant_id -notin @('shared', '3_4c', '4c') -or $entry.configuration -notin @('default', 'vendor-only') -or $entry.profile_id -ne 'rev3_x' -or [string]$entry.artifact_key -notmatch 'rev3_x') { throw 'ESP-IDF router entry is outside the XC rev3 CI contract.' }
-        $items += [pscustomobject]@{ Index = $index; Workflow = 'esp-idf-projects.yml'; ArtifactKey = [string]$entry.artifact_key; SourceType = 'esp-idf'; FrameworkName = 'ESP-IDF'; FrameworkVersion = [string]$entry.idf_version; Project = [string]$entry.project; Sketch = ''; Configuration = [string]$entry.configuration; VariantId = [string]$entry.variant_id; Variant = [string]$entry.variant; ProfileId = [string]$entry.profile_id; ArtifactKind = 'ci-example' }
+        if ($entry.idf_version -notin @('v6.1.1') -or $entry.variant_id -notin @('shared', '3_4c', '4c') -or $entry.configuration -notin @('default', 'vendor-only') -or $entry.profile_id -ne 'rev3_x' -or [string]$entry.artifact_key -notmatch 'rev3_x') { throw 'ESP-IDF router entry is outside the XC rev3 CI contract.' }
+        $items += [pscustomobject]@{ Index = $index; Workflow = 'xc-variants.yml'; ArtifactKey = [string]$entry.artifact_key; SourceType = 'esp-idf'; FrameworkName = 'ESP-IDF'; FrameworkVersion = [string]$entry.idf_version; Project = [string]$entry.project; Sketch = ''; Configuration = [string]$entry.configuration; VariantId = [string]$entry.variant_id; Variant = [string]$entry.variant; ProfileId = [string]$entry.profile_id; ArtifactKind = 'ci-example' }
         $index++
     }
     foreach ($entry in $arduino) {
         if ($entry.variant_id -notin @('3_4c', '4c') -or $entry.configuration -ne 'default' -or $entry.profile_id -ne 'rev3_x' -or [string]$entry.artifact_key -notmatch 'rev3_x') { throw 'Arduino router entry is outside the XC rev3 CI contract.' }
-        $items += [pscustomobject]@{ Index = $index; Workflow = 'arduino-projects.yml'; ArtifactKey = [string]$entry.artifact_key; SourceType = 'arduino'; FrameworkName = 'Arduino-ESP32'; FrameworkVersion = $arduinoIdentity.CoreVersion; Project = [string]$entry.sketch; Sketch = [string]$entry.sketch_name; Configuration = [string]$entry.configuration; VariantId = [string]$entry.variant_id; Variant = [string]$entry.variant; Resolution = [string]$entry.resolution; ProfileId = [string]$entry.profile_id; ArtifactKind = 'ci-example'; Fqbn = $arduinoIdentity.Fqbn; BspVersion = $arduinoIdentity.BspVersion; BspSourceSha = $arduinoIdentity.BspSourceSha; BspSourceTree = $arduinoIdentity.BspSourceTree; BspComponentTree = $arduinoIdentity.BspComponentTree; BspRelationship = $arduinoIdentity.BspRelationship }
+        $items += [pscustomobject]@{ Index = $index; Workflow = 'xc-variants.yml'; ArtifactKey = [string]$entry.artifact_key; SourceType = 'arduino'; FrameworkName = 'Arduino-ESP32'; FrameworkVersion = $arduinoIdentity.CoreVersion; Project = [string]$entry.sketch; Sketch = [string]$entry.sketch_name; Configuration = [string]$entry.configuration; VariantId = [string]$entry.variant_id; Variant = [string]$entry.variant; Resolution = [string]$entry.resolution; ProfileId = [string]$entry.profile_id; ArtifactKind = 'ci-example'; Fqbn = $arduinoIdentity.Fqbn; BspVersion = $arduinoIdentity.BspVersion; BspSourceSha = $arduinoIdentity.BspSourceSha; BspSourceTree = $arduinoIdentity.BspSourceTree; BspComponentTree = $arduinoIdentity.BspComponentTree; BspRelationship = $arduinoIdentity.BspRelationship }
         $index++
     }
     foreach ($entry in $firmware) {
-        if ($entry.project -ne 'firmware/brookesia' -or $entry.profile_id -ne 'rev3_x' -or $entry.variant_id -notin @('3_4c', '4c') -or $entry.variant -notin @('3.4C', '4C') -or [string]$entry.artifact_key -notmatch 'rev3_x' -or [string]$entry.artifact_key -notmatch [string]$entry.variant_id -or [string]$entry.sdkconfig_defaults -notmatch 'sdkconfig\.defaults\.rev3_x' -or [string]$entry.sdkconfig_defaults -notmatch ('sdkconfig\.defaults\.' + [string]$entry.variant_id)) { throw 'Maintained firmware router entry is outside the XC rev3 dual-panel CI contract.' }
-        $items += [pscustomobject]@{ Index = $index; Workflow = 'maintained-firmware.yml'; ArtifactKey = [string]$entry.artifact_key; SourceType = 'esp-idf'; FrameworkName = 'ESP-IDF'; FrameworkVersion = 'v5.5.5'; Project = [string]$entry.project; Sketch = ''; Configuration = 'default'; VariantId = [string]$entry.variant_id; Variant = [string]$entry.variant; Resolution = [string]$entry.resolution; ProfileId = [string]$entry.profile_id; ArtifactKind = 'maintained-firmware' }
+        if ($entry.project -ne 'examples/factory' -or $entry.profile_id -notin @('rev3_x', 'rev1_3') -or $entry.variant_id -notin @('3_4c', '4c') -or $entry.variant -notin @('3.4C', '4C') -or $entry.idf_version -ne 'v6.1.1' -or $entry.artifact_key -notmatch $entry.profile_id -or $entry.artifact_key -notmatch $entry.variant_id -or (($entry.profile_id -eq 'rev1_3') -ne ($entry.sdkconfig_defaults -like '*sdkconfig.defaults.rev1_3'))) { throw 'Invalid XC factory profile.' }
+        $items += [pscustomobject]@{ Index = $index; Workflow = 'xc-variants.yml'; ArtifactKey = [string]$entry.artifact_key; SourceType = 'esp-idf'; FrameworkName = 'ESP-IDF'; FrameworkVersion = [string]$entry.idf_version; Project = [string]$entry.project; Sketch = ''; Configuration = 'default'; VariantId = [string]$entry.variant_id; Variant = [string]$entry.variant; Resolution = [string]$entry.resolution; ProfileId = [string]$entry.profile_id; ArtifactKind = 'maintained-firmware' }
         $index++
     }
     $keys = @($items | ForEach-Object ArtifactKey)
@@ -121,7 +122,7 @@ function Get-CiItems([string]$PythonExe) {
     $display = @($idf | Where-Object { $_.variant_id -in @('3_4c', '4c') })
     $usb = @($idf | Where-Object { $_.project_name -eq '12_usb_extend_screen' })
     $dualScreen = @($idf | Where-Object { $_.project_name -in @('07_Displaycolorbar', '08_lvgl_demo_v9', '09_video_lcd_display', '10_mp4_player', '11_esp_brookesia_phone') })
-    if ($items.Count -ne 62 -or @($keys | Sort-Object -Unique).Count -ne 62 -or @($items | Where-Object { $_.Workflow -eq 'esp-idf-projects.yml' }).Count -ne 40 -or @($items | Where-Object { $_.Workflow -eq 'arduino-projects.yml' }).Count -ne 20 -or @($items | Where-Object { $_.Workflow -eq 'maintained-firmware.yml' }).Count -ne 2 -or $shared.Count -ne 12 -or @($shared | Where-Object { $_.configuration -ne 'default' }).Count -ne 0 -or $display.Count -ne 28 -or $dualScreen.Count -ne 20 -or $usb.Count -ne 8 -or @($usb | Where-Object { $_.configuration -notin @('default', 'vendor-only') }).Count -ne 0) { throw 'CI item matrix is not the required unique 40+20+2 XC rev3 dual-panel contract.' }
+    if ($items.Count -ne 44 -or @($keys | Sort-Object -Unique).Count -ne 44 -or $shared.Count -ne 6 -or @($shared | Where-Object { $_.configuration -ne 'default' }).Count -ne 0 -or $display.Count -ne 14 -or $dualScreen.Count -ne 10 -or $usb.Count -ne 4 -or @($usb | Where-Object { $_.configuration -eq 'vendor-only' }).Count -ne 2) { throw 'Invalid XC segmented firmware catalog.' }
     return $items
 }
 
@@ -326,7 +327,7 @@ function Select-CompatibleItems($Items, [string]$ProfileId) {
     if ($ProfileId -eq 'rev1_3') {
         throw 'This XC CI catalog is rev3.x-only; pre-v3 ESP32-P4 silicon is not supported.'
     } elseif ($ProfileId -eq 'rev3_x') {
-        if ($selected.Count -ne 62 -or @($selected | Where-Object { $_.ArtifactKind -eq 'ci-example' }).Count -ne 60 -or @($selected | Where-Object { $_.ArtifactKind -eq 'maintained-firmware' }).Count -ne 2) { throw 'ESP32-P4 revision >= 3.0 must select the 60 rev3_x example artifacts plus both rev3_x maintained-firmware panel variants.' }
+        if ($selected.Count -ne 42 -or @($selected | Where-Object { $_.ArtifactKind -eq 'ci-example' }).Count -ne 40 -or @($selected | Where-Object { $_.ArtifactKind -eq 'maintained-firmware' }).Count -ne 2) { throw 'ESP32-P4 revision >= 3.0 must select the 40 rev3_x example artifacts plus both rev3_x maintained-firmware panel variants.' }
     } else { throw "Unsupported ESP32-P4 profile: $ProfileId" }
     $index = 1
     foreach ($item in $selected) { $item.Index = $index; $index++ }
@@ -559,25 +560,25 @@ if ($SelfTest -or $ListOnly) {
         $last = Get-NextProgress $current $confirmed $Items.Count
         $testRoot = Join-Path ([System.IO.Path]::GetTempPath()) 'ci-package'
         $absoluteTestPath = Join-Path ([System.IO.Path]::GetTempPath()) 'escape.bin'
-        if (-not $last.Completed -or @($last.ConfirmedIndexes).Count -ne 62 -or (Test-SafeRelativePackagePath $testRoot '..\escape.bin') -or (Test-SafeRelativePackagePath $testRoot $absoluteTestPath) -or -not (Test-SafeRelativePackagePath $testRoot 'bin\app.bin')) { throw 'SelfTest safety or progress check failed.' }
+        if (-not $last.Completed -or @($last.ConfirmedIndexes).Count -ne 44 -or (Test-SafeRelativePackagePath $testRoot '..\escape.bin') -or (Test-SafeRelativePackagePath $testRoot $absoluteTestPath) -or -not (Test-SafeRelativePackagePath $testRoot 'bin\app.bin')) { throw 'SelfTest safety or progress check failed.' }
         $arduinoOptions = @(Get-FlashOptions ([pscustomobject]@{ esptool_options = @('--flash-mode', 'dio', '--flash-freq', '80m', '--flash-size', '32MB') }))
         if (($arduinoOptions -join ' ') -ne '--flash_mode dio --flash_freq 80m --flash_size 32MB') { throw 'SelfTest did not normalize Arduino hyphen flash options.' }
         try { Get-FlashOptions ([pscustomobject]@{ esptool_options = @('--before', 'default-reset') }) | Out-Null; throw 'SelfTest accepted unsafe options.' } catch { if ($_.Exception.Message -eq 'SelfTest accepted unsafe options.') { throw } }
         try { Get-FlashOptions ([pscustomobject]@{ esptool_options = @('--flash-mode', 'dio', '--flash_mode', 'qio') }) | Out-Null; throw 'SelfTest accepted duplicate flash-option aliases.' } catch { if ($_.Exception.Message -eq 'SelfTest accepted duplicate flash-option aliases.') { throw } }
-        $pendingLast = Get-StateForFinalSha ([pscustomobject]@{ FinalSha = 'expected'; CurrentIndex = 62; ConfirmedIndexes = @(1..61) }) 'expected' '' 62
-        $completedLast = Get-StateForFinalSha ([pscustomobject]@{ FinalSha = 'expected'; CurrentIndex = 62; ConfirmedIndexes = @(1..62) }) 'expected' '' 62
-        if (@($pendingLast.ConfirmedIndexes).Count -ne 61 -or @($completedLast.ConfirmedIndexes).Count -ne 62) { throw 'SelfTest rejected a valid final-item state.' }
-        try { Get-StateForFinalSha ([pscustomobject]@{ FinalSha = 'expected'; CurrentIndex = 62; ConfirmedIndexes = @(62) }) 'expected' '' 62 | Out-Null; throw 'SelfTest accepted an invalid saved state.' } catch { if ($_.Exception.Message -eq 'SelfTest accepted an invalid saved state.') { throw } }
+        $pendingLast = Get-StateForFinalSha ([pscustomobject]@{ FinalSha = 'expected'; CurrentIndex = 44; ConfirmedIndexes = @(1..43) }) 'expected' '' 44
+        $completedLast = Get-StateForFinalSha ([pscustomobject]@{ FinalSha = 'expected'; CurrentIndex = 44; ConfirmedIndexes = @(1..44) }) 'expected' '' 44
+        if (@($pendingLast.ConfirmedIndexes).Count -ne 43 -or @($completedLast.ConfirmedIndexes).Count -ne 44) { throw 'SelfTest rejected a valid final-item state.' }
+        try { Get-StateForFinalSha ([pscustomobject]@{ FinalSha = 'expected'; CurrentIndex = 44; ConfirmedIndexes = @(44) }) 'expected' '' 44 | Out-Null; throw 'SelfTest accepted an invalid saved state.' } catch { if ($_.Exception.Message -eq 'SelfTest accepted an invalid saved state.') { throw } }
         try { Select-CompatibleItems $Items 'rev1_3' | Out-Null; throw 'SelfTest accepted unsupported pre-v3 silicon.' } catch { if ($_.Exception.Message -eq 'SelfTest accepted unsupported pre-v3 silicon.') { throw } }
-        if (@(Select-CompatibleItems $Items 'rev3_x').Count -ne 62) { throw 'SelfTest profile selection contract failed.' }
+        if (@(Select-CompatibleItems $Items 'rev3_x').Count -ne 42) { throw 'SelfTest profile selection contract failed.' }
         $parsedPreV3 = ConvertFrom-ESP32P4ChipIdOutput 'Chip is ESP32-P4 (revision v1.3)'
         $parsedV3 = ConvertFrom-ESP32P4ChipIdOutput 'Chip is ESP32-P4 (revision v3.2)'
         if ($parsedPreV3.ProfileId -ne 'rev1_3' -or $parsedV3.ProfileId -ne 'rev3_x') { throw 'SelfTest chip revision parser contract failed.' }
         try { ConvertFrom-ESP32P4ChipIdOutput 'Chip is ESP32-C6 (revision v1.0)' | Out-Null; throw 'SelfTest accepted a non-P4 chip.' } catch { if ($_.Exception.Message -eq 'SelfTest accepted a non-P4 chip.') { throw } }
         $syntheticSha = '0123456789abcdef0123456789abcdef01234567'
-        $idfNames = @($Items | Where-Object { $_.Workflow -eq 'esp-idf-projects.yml' } | ForEach-Object { $_.ArtifactKey + '-' + $syntheticSha.Substring(0, 12) })
-        $arduinoNames = @($Items | Where-Object { $_.Workflow -eq 'arduino-projects.yml' } | ForEach-Object { $_.ArtifactKey + '-' + $syntheticSha.Substring(0, 12) })
-        $firmwareNames = @($Items | Where-Object { $_.Workflow -eq 'maintained-firmware.yml' } | ForEach-Object { $_.ArtifactKey + '-' + $syntheticSha.Substring(0, 12) })
+        $idfNames = @($Items | Where-Object { $_.SourceType -eq 'esp-idf' -and $_.ArtifactKind -eq 'ci-example' } | ForEach-Object { $_.ArtifactKey + '-' + $syntheticSha.Substring(0, 12) })
+        $arduinoNames = @($Items | Where-Object { $_.SourceType -eq 'arduino' } | ForEach-Object { $_.ArtifactKey + '-' + $syntheticSha.Substring(0, 12) })
+        $firmwareNames = @($Items | Where-Object { $_.ArtifactKind -eq 'maintained-firmware' } | ForEach-Object { $_.ArtifactKey + '-' + $syntheticSha.Substring(0, 12) })
         $idfArtifacts = @($idfNames | ForEach-Object { [pscustomobject]@{ name = $_; expired = $false } })
         $arduinoArtifacts = @($arduinoNames | ForEach-Object { [pscustomobject]@{ name = $_; expired = $false } })
         $firmwareArtifacts = @($firmwareNames | ForEach-Object { [pscustomobject]@{ name = $_; expired = $false } })
@@ -683,10 +684,10 @@ if ($SelfTest -or $ListOnly) {
         } finally {
             if (Test-Path -LiteralPath $selfTestRoot) { Remove-Item -LiteralPath $selfTestRoot -Recurse -Force }
         }
-        Write-Output 'SELF_TEST_OK items=62 esp_idf=40 arduino=20 maintained_firmware=2 no_network_no_serial_no_flash'
+        Write-Output 'SELF_TEST_OK items=44 esp_idf=20 arduino=20 maintained_firmware=4 no_network_no_serial_no_flash'
         return
     }
-    Write-Output 'LIST_ONLY items=62 esp_idf=40 arduino=20 maintained_firmware=2 no_network_no_serial_no_flash'
+    Write-Output 'LIST_ONLY items=44 esp_idf=20 arduino=20 maintained_firmware=4 no_network_no_serial_no_flash'
     foreach ($item in $Items) { Write-Output ('{0}: workflow={1} artifact_key={2} artifact_suffix=HEAD12 source_type={3} project={4} configuration={5} variant={6} profile={7}' -f $item.Index, $item.Workflow, $item.ArtifactKey, $item.SourceType, $item.Project, $item.Configuration, $item.VariantId, $item.ProfileId) }
     return
 }

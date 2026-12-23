@@ -34,13 +34,25 @@
       ],
       "required_quick_links": [
         "product",
-        "documentation",
         "firmware",
         "esp_idf",
-        "arduino"
+        "arduino",
+        "documentation"
       ],
-      "required_badges": ["build", "build", "license"],
-      "required_h2_icons": ["✨", "🖥️", "🖥️", "🚀", "🧪", "✅", "🗂️", "📚", "🤝", "📄"],
+      "required_badges": [
+        "build",
+        "release",
+        "license"
+      ],
+      "required_h2_icons": [
+        "✨",
+        "📦",
+        "🧪",
+        "🛠️",
+        "📚",
+        "🤝",
+        "📄"
+      ],
       "h3_emoji_allow_patterns": []
     }
   ]

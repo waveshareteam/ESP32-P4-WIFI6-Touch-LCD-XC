@@ -1,33 +1,27 @@
 {
   "ignore_build_patterns": [
     ".gitignore",
-    ".github/workflows/documentation.yml",
     ".github/scripts/audit_markdown.py",
     ".github/scripts/ci-routing-audit-config.json",
     ".github/scripts/markdown-audit-config.json",
     ".github/scripts/repo_self_check.py",
     ".github/tests/**",
-    "Flash-CI-Firmware.cmd",
     ".github/scripts/build_maintained_firmware.sh",
-    ".github/workflows/maintained-firmware.yml",
     "docs/images/ESP32-P4-WIFI6-Touch-LCD-XC.jpg",
-    "scripts/Flash-CI-Firmware.ps1",
     "**/__pycache__/**",
-    "**/*.pyc"
+    "**/*.pyc",
+    "docs/xc-flasher/**"
   ],
   "global_build_patterns": [
     ".gitattributes",
     ".github/scripts/ci_change_router.py",
     ".github/scripts/package_build_artifact.py",
     ".github/scripts/validate_flash_artifact.py",
-    ".github/scripts/discover_arduino_sketches.py",
-    ".github/scripts/discover_esp_idf_projects.py"
+    ".github/product.json",
+    ".github/workflows/build.yml",
+    ".github/workflows/xc-variants.yml"
   ],
   "arduino_shared_patterns": [
-    "examples/arduino/examples/HelloWorld/**",
-    "examples/arduino/examples/AsciiTable/**",
-    "examples/arduino/examples/Drawing_board/**",
-    "examples/arduino/examples/LVGLV9_Arduino/**",
-    "examples/arduino/examples/GFX_ESPWiFiAnalyzer/**"
+    "examples/arduino/libraries/**"
   ]
 }

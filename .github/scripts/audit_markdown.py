@@ -49,8 +49,9 @@ DEFAULT_CONFIG = {
     "homepage_pairs": [],
 }
 VALID_CATEGORIES = FIRST_PARTY | UPSTREAM | {"unknown"}
-QUICK_LINK_ICONS = "🌐📚📦🚀🧩🔧"
+QUICK_LINK_ICONS = "🛒📖🌐📚📦🚀🧩🔧"
 QUICK_LINK_KEYS = {
+    "🛒": "product", "📖": "documentation",
     "🌐": "product", "📚": "documentation", "📦": "firmware",
     "🚀": "quick_start", "🧩": "esp_idf", "🔧": "arduino",
 }

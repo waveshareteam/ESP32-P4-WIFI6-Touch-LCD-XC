@@ -21,10 +21,10 @@ from pathlib import Path
 IDF_ROOT = Path("examples/esp-idf")
 ARDUINO_ROOT = Path("examples/arduino/examples")
 ARDUINO_LIBRARY_ROOT = "examples/arduino/libraries"
-DEFAULT_IDF_VERSIONS = ("v5.5.5", "v6.0.2")
+DEFAULT_IDF_VERSIONS = tuple(json.loads((Path(__file__).resolve().parents[1] / "product.json").read_text())["esp_idf"]["versions"])
 # Product examples and maintained firmware target ESP32-P4 rev3.x by default.
 DEFAULT_PROFILE_ID = "rev3_x"
-FIRMWARE_PROJECT = "firmware/brookesia"
+FIRMWARE_PROJECT = "examples/factory"
 SCREEN_VARIANTS = (
     {"screen": "3.4C", "variant_id": "3_4c", "screen_define": "SCREEN_3INCH_4_DSI", "resolution": "800x800"},
     {"screen": "4C", "variant_id": "4c", "screen_define": "SCREEN_4INCH_DSI", "resolution": "720x720"},

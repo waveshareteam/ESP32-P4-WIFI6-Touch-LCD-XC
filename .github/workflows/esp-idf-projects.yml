@@ -85,7 +85,7 @@ jobs:
               echo
               printf '%s\n' "$SELECTED_PROJECTS" | tr ',' '\n' | sed '/^$/d' | sed 's/^/- /'
               echo
-              echo "Each selected project builds with ESP-IDF v5.5.5 and v6.0.2."
+              echo "Each selected project builds with ESP-IDF v6.1.1."
               echo "Display projects build both 3.4C and 4C variants; USB also builds default and vendor-only configurations."
             } >> "$GITHUB_STEP_SUMMARY"
           else

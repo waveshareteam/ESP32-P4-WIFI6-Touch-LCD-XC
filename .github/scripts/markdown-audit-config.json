@@ -5,7 +5,7 @@
       "patterns": [
         "examples/esp-idf/10_mp4_player/components/esp_extractor/**",
         "examples/esp-idf/11_esp_brookesia_phone/components/brookesia_core/**",
-        "firmware/brookesia/components/brookesia_core/**"
+        "examples/factory/components/brookesia_core/**"
       ]
     }
   ],

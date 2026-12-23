@@ -1,0 +1,19 @@
+{
+  "$schema": "https://raw.githubusercontent.com/waveshareteam/esp32-repo-template/v1/schema/product.schema.json",
+  "product": "ESP32-P4-WIFI6-Touch-LCD-XC",
+  "product_url": "https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-3.4c.htm",
+  "tier": 0,
+  "target": "esp32p4",
+  "esp_idf": {
+    "versions": [
+      "v6.1.1"
+    ]
+  },
+  "arduino": {
+    "core": "3.3.11",
+    "fqbn": "esp32:esp32:esp32p4:ChipVariant=postv3,PSRAM=enabled,FlashSize=32M,FlashMode=qio,FlashFreq=80,PartitionScheme=app13M_data7M_32MB,USBMode=hwcdc,CDCOnBoot=cdc,UploadMode=default,UploadSpeed=921600"
+  },
+  "factory_firmware": {
+    "esp_idf": "v6.1.1"
+  }
+}

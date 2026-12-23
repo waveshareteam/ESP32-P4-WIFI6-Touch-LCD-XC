@@ -45,7 +45,7 @@ REQUIRED_FILES = (
     Path(".gitattributes"),
     Path("README.md"),
     Path("README_ZH.md"),
-    Path("assets/ESP32-P4-WIFI6-Touch-LCD-XC.jpg"),
+    Path("docs/images/ESP32-P4-WIFI6-Touch-LCD-XC.jpg"),
     Path("docs/GETTING_STARTED.md"),
     Path("docs/PROJECT_STRUCTURE.md"),
     Path("docs/CI.md"),
@@ -53,10 +53,10 @@ REQUIRED_FILES = (
     Path("examples/README.md"),
     Path("examples/arduino/README.md"),
     Path("examples/arduino/libraries/GFX_Library_for_Arduino/library.properties"),
-    Path("examples/arduino/libraries/displays/library.properties"),
-    Path("examples/arduino/libraries/displays/displays_config.h"),
-    Path("examples/arduino/libraries/displays/gt911.h"),
-    Path("examples/arduino/libraries/displays/serial_log.h"),
+    Path("examples/arduino/libraries/board_config/library.properties"),
+    Path("examples/arduino/libraries/board_config/displays_config.h"),
+    Path("examples/arduino/libraries/board_config/gt911.h"),
+    Path("examples/arduino/libraries/board_config/serial_log.h"),
     Path("examples/arduino/libraries/lv_conf.h"),
     Path("examples/arduino/libraries/lvgl/library.properties"),
     Path(".github/scripts/audit_markdown.py"),
@@ -81,8 +81,8 @@ REQUIRED_FILES = (
     Path(".github/workflows/maintained-firmware.yml"),
     Path("Flash-CI-Firmware.cmd"),
     Path("scripts/Flash-CI-Firmware.ps1"),
-    Path("firmware/brookesia/sdkconfig.defaults"),
-    Path("firmware/brookesia/sdkconfig.defaults.rev1_3"),
+    Path("examples/factory/sdkconfig.defaults"),
+    Path("examples/factory/sdkconfig.defaults.rev1_3"),
     Path("CONTRIBUTING.md"),
     Path("CONTRIBUTING_ZH.md"),
     Path("SUPPORT.md"),
@@ -221,7 +221,7 @@ def check_managed_bsp(errors: list[str]) -> None:
 
 def check_firmware_defaults(errors: list[str]) -> None:
     """Check the default rev3.x profile and the explicit pre-v3 overlay."""
-    root = Path("firmware/brookesia")
+    root = Path("examples/factory")
     base = root / "sdkconfig.defaults"
     if base.is_file():
         text = base.read_text(encoding="utf-8")

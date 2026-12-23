@@ -205,7 +205,7 @@ class RouterTests(unittest.TestCase):
 
     def test_shared_arduino_library_selects_every_sketch(self) -> None:
         route = router.route_changes(
-            [router.Change("M", ("examples/arduino/libraries/displays/gt911.cpp",))],
+            [router.Change("M", ("examples/arduino/libraries/board_config/gt911.cpp",))],
             self.idf,
             self.arduino,
         )
@@ -308,8 +308,8 @@ class RouterTests(unittest.TestCase):
     def test_firmware_is_visible_but_outside_example_matrices(self) -> None:
         route = router.route_changes(
             [
-                router.Change("M", ("firmware/brookesia/main/app_main.cpp",)),
-                router.Change("A", ("firmware/brookesia/release/factory.bin",)),
+                router.Change("M", ("examples/factory/main/app_main.cpp",)),
+                router.Change("A", ("examples/factory/release/factory.bin",)),
             ],
             self.idf,
             self.arduino,
@@ -317,11 +317,11 @@ class RouterTests(unittest.TestCase):
         self.assertEqual([], route["idf_projects"])
         self.assertEqual([], route["arduino_sketches"])
         self.assertEqual(2, len(route["firmware_paths"]))
-        self.assertEqual(["firmware/brookesia/release/factory.bin"], route["release_paths"])
+        self.assertEqual(["examples/factory/release/factory.bin"], route["release_paths"])
         self.assertTrue(route["firmware_selected"])
 
     def test_firmware_docs_and_delivery_do_not_build(self) -> None:
-        for path in ("firmware/brookesia/README.md", "firmware/brookesia/release/factory.bin"):
+        for path in ("examples/factory/README.md", "examples/factory/release/factory.bin"):
             with self.subTest(path=path):
                 route = router.route_changes([router.Change("M", (path,))], self.idf, self.arduino)
                 self.assertFalse(route["firmware_selected"])

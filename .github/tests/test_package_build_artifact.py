@@ -324,7 +324,7 @@ class ArtifactPackagingTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-        version = framework_version or ("3.3.11" if mode == "arduino" else "v6.0.2")
+        version = framework_version or ("3.3.11" if mode == "arduino" else "v6.1.1")
         command = [
             sys.executable,
             str(package_script or self.package_script),

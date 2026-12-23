@@ -10,7 +10,7 @@
     "Flash-CI-Firmware.cmd",
     ".github/scripts/build_maintained_firmware.sh",
     ".github/workflows/maintained-firmware.yml",
-    "assets/ESP32-P4-WIFI6-Touch-LCD-XC.jpg",
+    "docs/images/ESP32-P4-WIFI6-Touch-LCD-XC.jpg",
     "scripts/Flash-CI-Firmware.ps1",
     "**/__pycache__/**",
     "**/*.pyc"

@@ -49,10 +49,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Build ESP-IDF v5.5.5 firmware profile and panel variant
+      - name: Build ESP-IDF v6.1.1 firmware profile and panel variant
         uses: espressif/esp-idf-ci-action@v1
         with:
-          esp_idf_version: v5.5.5
+          esp_idf_version: v6.1.1
           target: esp32p4
           path: ${{ matrix.project }}
           command: ${{ matrix.command }}
@@ -67,7 +67,7 @@ jobs:
           python .github/scripts/package_build_artifact.py esp-idf \
             --build-dir "${{ matrix.project }}/${{ matrix.build_dir }}" --output-dir "$output" \
             --product-label "ESP32-P4-WIFI6-Touch-LCD-XC" --variant "${{ matrix.variant }}" --variant-id "${{ matrix.variant_id }}" \
-            --resolution "${{ matrix.resolution }}" --configuration default --framework-version v5.5.5 --target esp32p4 \
+            --resolution "${{ matrix.resolution }}" --configuration default --framework-version v6.1.1 --target esp32p4 \
             --project "${{ matrix.project }}" --profile-id "${{ matrix.profile_id }}" --artifact-kind maintained-firmware \
             --sdkconfig "${{ matrix.project }}/${{ matrix.sdkconfig }}" --scope "maintained firmware" --git-sha "$git_sha"
           echo "name=${ARTIFACT_KEY}-${git_sha:0:12}" >> "$GITHUB_OUTPUT"

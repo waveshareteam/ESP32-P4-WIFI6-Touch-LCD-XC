@@ -24,6 +24,8 @@ This directory contains the ESP-Brookesia firmware source for the **Waveshare ES
 
 The board definition `esp32_p4_wifi6_touch_lcd_xc` configures display, touch, audio, camera, SD card and backlight. The local `board` component provides access to these devices and Wi-Fi. See [firmware documentation](../../firmware/README.md) for the tested images by model.
 
+Before the first Wi-Fi service start, the factory project holds the C6 enable line high for 50 ms and low for 50 ms, then drives it high and waits one second. ESP-Hosted probes SDIO first and uses its own recovery sequence if enumeration fails.
+
 ## Applications
 
 <table>

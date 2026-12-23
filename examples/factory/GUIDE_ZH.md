@@ -26,6 +26,8 @@ SD 卡和 ESP32-C6 Hosted Wi-Fi。
 
 板级定义 `esp32_p4_wifi6_touch_lcd_xc` 配置显示、触摸、音频、摄像头、SD 卡和背光，本地 `board` 组件提供这些设备和 Wi-Fi 的访问接口。按型号下载实测固件见[固件文档](../../firmware/README_ZH.md)。
 
+出厂工程在第一次启动 Wi-Fi 服务前，依次拉高 C6 使能信号 50 ms、拉低 50 ms，再拉高并等待 1 秒。ESP-Hosted 先探测 SDIO。如果枚举失败，驱动按自身的恢复时序重试。
+
 ## 应用
 
 <table>

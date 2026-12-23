@@ -7,6 +7,8 @@
 #include <inttypes.h>
 #include <string.h>
 #include "esp_check.h"
+#include "driver/gpio.h"
+#include "freertos/task.h"
 #include "esp_config_storage.h"
 #include "esp_log.h"
 #include "esp_netif.h"
@@ -247,6 +249,30 @@ static esp_err_t wifi_service_apply_enabled(bool enable)
     return ESP_OK;
 }
 
+#if CONFIG_ESP_HOSTED_SLAVE_RESET_ONLY_IF_NECESSARY
+// Keep the XC factory reset sequence before the first Wi-Fi initialization.
+// ESP-Hosted probes the running C6 first and resets it only on SDIO failure.
+static esp_err_t reset_wifi_coprocessor(void)
+{
+    const gpio_num_t pin = CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE;
+    const gpio_config_t cfg = {
+        .pin_bit_mask = 1ULL << pin,
+        .mode = GPIO_MODE_OUTPUT,
+        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+        .pull_up_en = GPIO_PULLUP_DISABLE,
+        .intr_type = GPIO_INTR_DISABLE,
+    };
+    ESP_RETURN_ON_ERROR(gpio_config(&cfg), TAG, "Configure C6 reset");
+    ESP_RETURN_ON_ERROR(gpio_set_level(pin, 1), TAG, "Enable C6");
+    vTaskDelay(pdMS_TO_TICKS(50));
+    ESP_RETURN_ON_ERROR(gpio_set_level(pin, 0), TAG, "Reset C6");
+    vTaskDelay(pdMS_TO_TICKS(50));
+    ESP_RETURN_ON_ERROR(gpio_set_level(pin, 1), TAG, "Release C6 reset");
+    vTaskDelay(pdMS_TO_TICKS(CONFIG_ESP_HOSTED_SDIO_RESET_DELAY_MS));
+    return ESP_OK;
+}
+#endif
+
 esp_err_t board_wifi_service_init(void)
 {
     if (s_wifi_service != NULL) {
@@ -280,6 +306,9 @@ esp_err_t board_wifi_service_init(void)
         .prov_num = 0,
         .selector_policy = &s_selector_policy,
     };
+#if CONFIG_ESP_HOSTED_SLAVE_RESET_ONLY_IF_NECESSARY
+    ESP_GOTO_ON_ERROR(reset_wifi_coprocessor(), err, TAG, "Reset Wi-Fi coprocessor failed");
+#endif
     /* Creating the service initializes esp_netif, the event loop and the Wi-Fi driver in STA mode. */
     ESP_GOTO_ON_ERROR(esp_wifi_service_create(&cfg, &s_wifi_service), err, TAG, "Create Wi-Fi service failed");
 

@@ -18,3 +18,8 @@ target_include_directories(${COMPONENT_LIB} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}
 idf_component_get_property(es8311_lib espressif__es8311 COMPONENT_LIB)
 target_link_libraries(${es8311_lib} PUBLIC idf::esp_driver_gpio)
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-error=overflow)
+
+# IDF adds every managed component to the link, even build-time dependencies.
+# This application consumes the generated metadata and has no runtime device
+# table. Do not force the unrelated LCD, camera and codec registries into it.
+idf_component_set_property(espressif__esp_board_manager WHOLE_ARCHIVE FALSE)

@@ -1,5 +1,5 @@
 idf_component_register(SRCS "i2s_es8311_example.c"
-                       PRIV_REQUIRES esp_driver_i2s esp_driver_gpio
+                       PRIV_REQUIRES esp_board_manager esp_driver_i2s esp_driver_gpio
                        EMBED_FILES "canon.pcm")
 
 # Use the selected board's pins while keeping the standalone ES8311 driver

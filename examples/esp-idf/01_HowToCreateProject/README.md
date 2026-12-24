@@ -1,24 +1,30 @@
-# Minimal ESP-IDF Project
+# 01_HowToCreateProject
 
-[中文](README_ZH.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-This peripheral-free starting project contains an empty `app_main`. It supports
-the ESP32-P4-WIFI6-Touch-LCD-XC 3.4C and 4C variants with ESP-IDF `v5.5.5` and
-`v6.0.2`.
+## What It Does
 
-## Build and run
+Build a minimal project with an empty `app_main`.
 
-Install a supported ESP-IDF environment and connect the board; no project
-peripheral configuration is required.
+## Hardware Required
+
+An XC board and a USB data cable.
+
+## How to Run
+
+Activate ESP-IDF v6.1.1 and run these commands in this directory.
 
 ```bash
+python -m pip install esp-bmgr-assist==0.8.4
+IDF_TARGET=esp32p4 idf.py bmgr -b esp32_p4_wifi6_touch_lcd_xc
 idf.py set-target esp32p4
-idf.py build
-idf.py -p PORT flash monitor
+idf.py build flash monitor
 ```
 
-CI compiles the shared/default configuration on both ESP-IDF lines. It has no
-display, touch, storage, audio, or wireless behavior to validate.
+## Expected Result
 
-See the [Getting Started guide](../../../docs/GETTING_STARTED.md),
-[Examples guide](../../README.md), and [CI guide](../../../docs/CI.md).
+The boot log ends without application output.
+
+## Troubleshooting
+
+Add a log statement to `main/main.c` to trace entry.

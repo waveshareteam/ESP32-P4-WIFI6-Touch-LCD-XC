@@ -6,9 +6,8 @@ variant_id=${2:-}
 case "$profile_id" in rev3_x|rev1_3) ;; *) echo "Unsupported profile: $profile_id" >&2; exit 2 ;; esac
 case "$variant_id" in 3_4c|4c) ;; *) echo "Unsupported panel: $variant_id" >&2; exit 2 ;; esac
 
-python -m pip install esp-bmgr-assist==0.8.3
-# Resolve the board package before Board Manager scans managed_components.
-idf.py reconfigure
+python -m pip install --upgrade esp-bmgr-assist
+export IDF_TARGET=esp32p4
 if [[ "$variant_id" == 3_4c ]]; then
   idf.py bmgr -b esp32_p4_wifi6_touch_lcd_xc -a lcd_3_4_dsi_touch_c
 else

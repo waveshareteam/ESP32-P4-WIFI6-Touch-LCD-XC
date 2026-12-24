@@ -15,6 +15,7 @@
 #include "sdmmc_cmd.h"
 #include "driver/sdmmc_host.h"
 #include "sd_test_io.h"
+#include "esp_board_manager_includes.h"
 #if SOC_SDMMC_IO_POWER_EXTERNAL
 #include "sd_pwr_ctrl_by_on_chip_ldo.h"
 #endif
@@ -133,8 +134,10 @@ void app_main(void)
     // When using specific IO pins (which can be used for ultra high-speed SDMMC) to connect to the SD card
     // and the internal LDO power supply, we need to initialize the power supply first.
 #if CONFIG_EXAMPLE_SD_PWR_CTRL_LDO_INTERNAL_IO
+    dev_fs_fat_config_t *sd;
+    ESP_ERROR_CHECK(esp_board_manager_get_device_config("fs_sdcard", (void **)&sd));
     sd_pwr_ctrl_ldo_config_t ldo_config = {
-        .ldo_chan_id = CONFIG_EXAMPLE_SD_PWR_CTRL_LDO_IO_ID,
+        .ldo_chan_id = CONFIG_EXAMPLE_SD_PWR_CTRL_LDO_IO_ID == 4 ? sd->sub_cfg.sdmmc.ldo_chan_id : CONFIG_EXAMPLE_SD_PWR_CTRL_LDO_IO_ID,
     };
     sd_pwr_ctrl_handle_t pwr_ctrl_handle = NULL;
 
@@ -152,7 +155,11 @@ void app_main(void)
 
     // Set bus width to use:
 #ifdef CONFIG_EXAMPLE_SDMMC_BUS_WIDTH_4
+#if CONFIG_EXAMPLE_SD_PWR_CTRL_LDO_INTERNAL_IO
+    slot_config.width = sd->sub_cfg.sdmmc.bus_width;
+#else
     slot_config.width = 4;
+#endif
 #else
     slot_config.width = 1;
 #endif

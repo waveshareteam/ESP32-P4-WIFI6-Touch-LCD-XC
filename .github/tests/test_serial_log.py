@@ -10,10 +10,10 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SERIAL_LOG = ROOT / "examples" / "arduino" / "libraries" / "displays" / "serial_log.h"
+SERIAL_LOG = ROOT / "examples" / "arduino" / "libraries" / "board_config" / "serial_log.h"
 SKETCH_ROOT = ROOT / "examples" / "arduino" / "examples"
 LIBRARY_ROOT = ROOT / "examples" / "arduino" / "libraries"
-DISPLAY_SUPPORT_ROOT = LIBRARY_ROOT / "displays"
+DISPLAY_SUPPORT_ROOT = LIBRARY_ROOT / "board_config"
 SERIAL_OBJECT = r"(?:Serial(?:[0-2])?|USBSerial|HWCDCSerial)"
 SERIAL_WAIT = re.compile(
     rf"\b(?:while|for)\s*\([^)]*\b{SERIAL_OBJECT}\b[^)]*\)",

@@ -1,44 +1,31 @@
-# ESP-Brookesia Phone-Style UI Example
+# 11_esp_brookesia_phone
 
-[中文](README_ZH.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-This product-specific example runs an ESP-Brookesia phone-style interface on
-the ESP32-P4-WIFI6-Touch-LCD-XC. It uses the local XC board-support component
-and the repository's Brookesia integration, with the display resolution selected
-by the board configuration.
+## What It Does
 
-## Hardware
+Explore the ESP-Brookesia phone interface on LVGL 9.
 
-- ESP32-P4-WIFI6-Touch-LCD-XC with either the 3.4C or 4C display;
-- a USB-C cable connected to the board's USB-UART interface;
-- any optional audio, storage, camera, or hosted-Wi-Fi peripherals enabled by
-  the selected configuration.
+## Hardware Required
 
-Use the repository [hardware audit](../../../docs/HARDWARE.md) and
-[board schematic](../../../hardware/schematics/ESP32-P4-WIFI6-Touch-LCD-XC-Schematic.pdf)
-when changing display, touch, audio, storage, or coprocessor settings. This
-example is not the 1024 × 600 ESP32-P4-Function-EV-Board example from the
-upstream project.
+An XC board and a USB data cable.
 
-## Configure, build, and flash
+## How to Run
 
-The checked-in default selects the 3.4C 800 × 800 display and the board's
-32 MB NOR flash. Select **Board Support Package Configuration → LCD → Select
-LCD type → 720 × 720 4-inch Display** for the 4C variant. Run
-`idf.py menuconfig` to review the ESP-Brookesia and board settings, then:
+Activate ESP-IDF v6.1.1 and run these commands in this directory. For 4C, enable **XC round display → Use the 4C panel** in menuconfig. The default is 3.4C.
 
 ```bash
+python -m pip install esp-bmgr-assist==0.8.4
+IDF_TARGET=esp32p4 idf.py bmgr -b esp32_p4_wifi6_touch_lcd_xc
 idf.py set-target esp32p4
-idf.py build
-idf.py -p PORT flash monitor
+idf.py menuconfig
+idf.py build flash monitor
 ```
 
-Replace `PORT` with the board's serial port. Type `Ctrl-]` to exit the monitor.
-The repository includes the product example integration and declares its
-managed dependencies; a separate clone of the upstream example is not required
-for this project build.
+## Expected Result
 
-The example is included in the repository's ESP-IDF `v5.5.5` and `v6.0.2`
-matrix for both the 3.4C and 4C display configurations. CI validates
-compilation; it does not replace a physical display, touch, audio, or Wi-Fi
-compatibility test.
+The round screen shows the phone launcher and responds to touch.
+
+## Troubleshooting
+
+The separate factory project includes the full set of device apps.

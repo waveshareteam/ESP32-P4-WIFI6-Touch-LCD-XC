@@ -1,26 +1,30 @@
-# SDMMC Card
+# 05_sdmmc
 
-[中文](README_ZH.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-This SDMMC example supports ESP32-P4-WIFI6-Touch-LCD-XC 3.4C and 4C with
-ESP-IDF `v5.5.5` and `v6.0.2`. Its P4 defaults are D0..D3 GPIO39..GPIO42,
-CLK GPIO43, and CMD GPIO44; four-bit mode is the default.
+## What It Does
 
-## Configuration and run
+Mount a FAT card, write a file, rename it and read it back.
 
-Insert a compatible microSD card and use `menuconfig` to choose one- or
-four-bit mode and optional diagnostics. Both format-on-mount-failure and
-explicit card formatting are opt-in and default off.
+## Hardware Required
+
+An XC board and a USB data cable, plus a FAT-formatted microSD card.
+
+## How to Run
+
+Activate ESP-IDF v6.1.1 and run these commands in this directory.
 
 ```bash
+python -m pip install esp-bmgr-assist==0.8.4
+IDF_TARGET=esp32p4 idf.py bmgr -b esp32_p4_wifi6_touch_lcd_xc
 idf.py set-target esp32p4
-idf.py menuconfig
-idf.py build
-idf.py -p PORT flash monitor
+idf.py build flash monitor
 ```
 
-CI compiles the shared/default configuration on both ESP-IDF lines; it does not
-validate a card or authorize formatting media.
+## Expected Result
 
-See [Getting Started](../../../docs/GETTING_STARTED.md),
-[Hardware Audit](../../../docs/HARDWARE.md), and [CI](../../../docs/CI.md).
+The console reports file operations and unmounts the card.
+
+## Troubleshooting
+
+Back up the card first. The demo replaces test files and the optional format setting erases data.

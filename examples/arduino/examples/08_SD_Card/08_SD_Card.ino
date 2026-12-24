@@ -4,17 +4,18 @@
  * The microSD slot is wired to the SDIO 3.0 interface:
  *   CLK=GPIO43, CMD=GPIO44, D0=GPIO39, D1=GPIO40, D2=GPIO41, D3=GPIO42
  */
+#include "xc_pins.h"
 #include <Arduino.h>
 #include <SD_MMC.h>
 #include <FS.h>
 #include "serial_log.h"
 
-#define SD_CLK 43
-#define SD_CMD 44
-#define SD_D0  39
-#define SD_D1  40
-#define SD_D2  41
-#define SD_D3  42
+#define SD_CLK XC_PIN_SD_CLK
+#define SD_CMD XC_PIN_SD_CMD
+#define SD_D0  XC_PIN_SD_D0
+#define SD_D1  XC_PIN_SD_D1
+#define SD_D2  XC_PIN_SD_D2
+#define SD_D3  XC_PIN_SD_D3
 
 void setup() {
   serial_log::begin(115200);

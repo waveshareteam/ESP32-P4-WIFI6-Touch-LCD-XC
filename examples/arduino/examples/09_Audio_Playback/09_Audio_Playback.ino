@@ -8,6 +8,7 @@
  * I2C: SDA=GPIO7, SCL=GPIO8 (codec 0x18). I2S: MCLK=GPIO13, BCLK=GPIO12,
  * LRCK=GPIO10, DOUT=GPIO9. Speaker amp: GPIO53 (high = on).
  */
+#include "xc_pins.h"
 #include <Arduino.h>
 #include <Wire.h>
 #include <driver/i2s.h>
@@ -15,11 +16,11 @@
 #include "es8311.h"
 #include "serial_log.h"
 
-#define PIN_POWER_AMP 53
-#define PIN_I2S_MCLK  13
-#define PIN_I2S_BCLK  12
-#define PIN_I2S_LRCK  10
-#define PIN_I2S_DOUT  9
+#define PIN_POWER_AMP XC_PIN_PA
+#define PIN_I2S_MCLK  XC_PIN_MCLK
+#define PIN_I2S_BCLK  XC_PIN_BCLK
+#define PIN_I2S_LRCK  XC_PIN_WS
+#define PIN_I2S_DOUT  XC_PIN_DOUT
 
 #define SAMPLE_RATE      16000
 #define TONE_FRAME       64
@@ -89,7 +90,7 @@ void setup() {
 
   pinMode(PIN_POWER_AMP, OUTPUT);
   digitalWrite(PIN_POWER_AMP, HIGH);
-  Wire.begin(7, 8, 100000);
+  Wire.begin(XC_PIN_SDA, XC_PIN_SCL, 100000);
 
   i2s_config_t i2s_config = {
     .mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_TX),

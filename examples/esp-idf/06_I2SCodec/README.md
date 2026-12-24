@@ -1,25 +1,30 @@
-# I2S ES8311 Codec
+# 06_I2SCodec
 
-[中文](README_ZH.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-This ES8311 codec example supports ESP32-P4-WIFI6-Touch-LCD-XC 3.4C and 4C with
-ESP-IDF `v5.5.5` and `v6.0.2`. On P4 it uses I2C SCL GPIO8/SDA GPIO7, I2S MCLK
-GPIO13, BCLK GPIO12, WS GPIO10, DOUT GPIO9, DIN GPIO11, and PA enable GPIO53.
+## What It Does
 
-## Configuration and run
+Play the embedded PCM sample through the ES8311 or select echo mode.
 
-`menuconfig` selects music (the default) or echo mode; echo is available only
-when BSP support is disabled. Music mode embeds the bundled `main/canon.pcm`.
+## Hardware Required
+
+An XC board and a USB data cable, plus a connected speaker.
+
+## How to Run
+
+The build reads the XC pin map from Board Manager metadata and uses I²C0 and I²S0. Activate ESP-IDF v6.1.1 and run these commands in this directory.
 
 ```bash
+python -m pip install esp-bmgr-assist==0.8.4
+IDF_TARGET=esp32p4 idf.py bmgr -b esp32_p4_wifi6_touch_lcd_xc
 idf.py set-target esp32p4
-idf.py menuconfig
-idf.py build
-idf.py -p PORT flash monitor
+idf.py build flash monitor
 ```
 
-CI compiles the shared/default configuration on both ESP-IDF lines. It does not
-replace playback, microphone, or amplifier HIL testing.
+## Expected Result
 
-See [Getting Started](../../../docs/GETTING_STARTED.md),
-[Hardware Audit](../../../docs/HARDWARE.md), and [CI](../../../docs/CI.md).
+The default mode repeats the music and reports the number of bytes written.
+
+## Troubleshooting
+
+Choose music or echo under Example Configuration in `idf.py menuconfig`.

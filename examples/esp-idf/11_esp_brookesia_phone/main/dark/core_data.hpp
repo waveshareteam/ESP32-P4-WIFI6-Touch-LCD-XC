@@ -66,7 +66,7 @@ constexpr const char *STYLESHEET_CUSTOM_DARK_CORE_INFO_DATA_NAME = "CUSTOM Dark"
 
 constexpr base::Context::Data STYLESHEET_CUSTOM_DARK_CORE_DATA = {
     .name = STYLESHEET_CUSTOM_DARK_CORE_INFO_DATA_NAME,
-    .screen_size = gui::StyleSize::RECT(BSP_LCD_H_RES, BSP_LCD_V_RES),
+    .screen_size = gui::StyleSize::RECT(XC_SIZE, XC_SIZE),
     .display = STYLESHEET_CUSTOM_DARK_CORE_DISPLAY_DATA,
     .manager = STYLESHEET_CUSTOM_DARK_CORE_MANAGER_DATA,
 };

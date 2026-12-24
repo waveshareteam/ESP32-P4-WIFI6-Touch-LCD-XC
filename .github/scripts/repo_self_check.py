@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -41,73 +42,15 @@ PROFILE_FORBIDDEN_DEFAULTS = {
     ),
 }
 
-REQUIRED_FILES = (
-    Path(".gitattributes"),
-    Path("README.md"),
-    Path("README_ZH.md"),
-    Path("assets/ESP32-P4-WIFI6-Touch-LCD-XC.jpg"),
-    Path("docs/GETTING_STARTED.md"),
-    Path("docs/PROJECT_STRUCTURE.md"),
-    Path("docs/CI.md"),
-    Path("docs/TROUBLESHOOTING.md"),
-    Path("examples/README.md"),
-    Path("examples/arduino/README.md"),
-    Path("examples/arduino/libraries/GFX_Library_for_Arduino/library.properties"),
-    Path("examples/arduino/libraries/displays/library.properties"),
-    Path("examples/arduino/libraries/displays/displays_config.h"),
-    Path("examples/arduino/libraries/displays/gt911.h"),
-    Path("examples/arduino/libraries/displays/serial_log.h"),
-    Path("examples/arduino/libraries/lv_conf.h"),
-    Path("examples/arduino/libraries/lvgl/library.properties"),
-    Path(".github/scripts/audit_markdown.py"),
-    Path(".github/scripts/build_maintained_firmware.sh"),
-    Path(".github/scripts/ci_change_router.py"),
-    Path(".github/scripts/package_build_artifact.py"),
-    Path(".github/scripts/validate_flash_artifact.py"),
-    Path(".github/scripts/ci-routing-audit-config.json"),
-    Path(".github/scripts/markdown-audit-config.json"),
-    Path(".github/scripts/repo_self_check.py"),
-    Path(".github/tests/test_audit_markdown.py"),
-    Path(".github/tests/test_ci_change_router.py"),
-    Path(".github/tests/test_package_build_artifact.py"),
-    Path(".github/tests/test_serial_log.py"),
-    Path(".github/ISSUE_TEMPLATE/bug_report.md"),
-    Path(".github/ISSUE_TEMPLATE/bug_report_ZH.md"),
-    Path(".github/pull_request_template.md"),
-    Path(".github/pull_request_template_ZH.md"),
-    Path(".github/workflows/arduino-projects.yml"),
-    Path(".github/workflows/documentation.yml"),
-    Path(".github/workflows/esp-idf-projects.yml"),
-    Path(".github/workflows/maintained-firmware.yml"),
-    Path("Flash-CI-Firmware.cmd"),
-    Path("scripts/Flash-CI-Firmware.ps1"),
-    Path("firmware/brookesia/sdkconfig.defaults"),
-    Path("firmware/brookesia/sdkconfig.defaults.rev1_3"),
-    Path("CONTRIBUTING.md"),
-    Path("CONTRIBUTING_ZH.md"),
-    Path("SUPPORT.md"),
-    Path("SUPPORT_ZH.md"),
-    Path("docs/CI_ZH.md"),
-    Path("docs/COMPONENTS.md"),
-    Path("docs/COMPONENTS_ZH.md"),
-    Path("docs/FIRMWARE.md"),
-    Path("docs/FIRMWARE_ZH.md"),
-    Path("docs/GETTING_STARTED_ZH.md"),
-    Path("docs/ARDUINO_FLASHING.md"),
-    Path("docs/ARDUINO_FLASHING_ZH.md"),
-    Path("docs/HARDWARE.md"),
-    Path("docs/HARDWARE_ZH.md"),
-    Path("docs/PROJECT_STRUCTURE_ZH.md"),
-    Path("docs/TROUBLESHOOTING_ZH.md"),
-    Path("examples/README_ZH.md"),
-    Path("examples/arduino/README_ZH.md"),
-    Path("examples/esp-idf/09_video_lcd_display/README_ZH.md"),
-    Path("examples/esp-idf/10_mp4_player/README_ZH.md"),
-    Path("examples/esp-idf/11_esp_brookesia_phone/README_ZH.md"),
-    Path("examples/esp-idf/11_esp_brookesia_phone/sdkconfig.ci.4c"),
-    Path("examples/esp-idf/11_esp_brookesia_phone/sdkconfig.ci.3_4c"),
-    Path("examples/esp-idf/12_usb_extend_screen/sdkconfig.ci.vendor-only"),
-)
+REQUIRED_FILES = tuple(Path(name) for name in (
+    ".gitattributes", ".github/product.json", ".github/workflows/build.yml",
+    ".github/workflows/xc-variants.yml", "firmware/manifest.json",
+    "docs/xc-flasher/Flash-CI-Firmware.cmd", "docs/xc-flasher/Flash-CI-Firmware.ps1",
+    "examples/arduino/libraries/board_config/xc_pins.h",
+    "examples/arduino/libraries/board_config/serial_log.h",
+    "examples/arduino/libraries/lv_conf.h",
+    "examples/arduino/libraries/lvgl/src/demos/lv_demos.h",
+))
 
 REQUIRED_GITIGNORE_PATTERNS = {
     "**/build",
@@ -116,7 +59,7 @@ REQUIRED_GITIGNORE_PATTERNS = {
     "**/sdkconfig",
     "**/sdkconfig.old",
     "**/sdkconfig.ci.generated-*",
-    "**/__pycache__",
+    "**/__pycache__/",
     "**/*.pyc",
 }
 
@@ -201,27 +144,28 @@ def check_profile_defaults(path: Path, profile_id: str, errors: list[str]) -> No
         errors.append(f"Invalid {profile_id} defaults: {path.as_posix()}")
 
 
-def check_managed_bsp(errors: list[str]) -> None:
-    root = Path("examples/esp-idf")
-    vendored = list(root.glob("*/components/waveshare__esp32_p4_wifi6_touch_lcd_xc"))
-    if vendored:
-        errors.append("Vendored Waveshare BSP remains: " + ", ".join(path.as_posix() for path in vendored))
-    manifests = [manifest for manifest in [*root.glob("**/idf_component.yml")] if manifest.is_file()]
-    bsp_manifests = []
-    for manifest in manifests:
-        if manifest.is_file():
-            text = manifest.read_text(encoding="utf-8")
-            if "waveshare/esp32_p4_wifi6_touch_lcd_xc" in text:
-                bsp_manifests.append(manifest)
-            if "waveshare/esp32_p4_wifi6_touch_lcd_xc" in text and not re.search(r"waveshare/esp32_p4_wifi6_touch_lcd_xc:\s*(?:\n\s*version: )?['\"]3\.0\.1['\"]", text):
-                errors.append(f"BSP is not pinned to 3.0.1: {manifest.as_posix()}")
-    if len(bsp_manifests) != 6:
-        errors.append(f"Expected exactly 6 managed BSP manifests, found {len(bsp_manifests)}")
+def check_boards(errors: list[str]) -> None:
+    for project in [*list_projects(), Path("examples/factory")]:
+        manifest = project / "main/idf_component.yml"
+        if not manifest.is_file() or not re.search(
+            r'waveshare/waveshare_boards:\s*(?:version:\s*)?"0\.3\.9"', manifest.read_text()
+        ):
+            errors.append(f"Missing XC board pack pin in {manifest}")
+        for source in [manifest, *project.glob("components/*/idf_component.yml")]:
+            if re.search(r"waveshare/esp32_p4_wifi6_touch_lcd_xc:", source.read_text()):
+                errors.append(f"Legacy board dependency in {source}")
+        for lang in ("README.md", "README_ZH.md"):
+            if not (project / lang).is_file():
+                errors.append(f"Missing {project / lang}")
+    for model in json.loads(Path("firmware/manifest.json").read_text())["products"]:
+        for name in [*model["files"], *model["readme"].values()]:
+            if not Path(name).is_file() or Path(name).parent.name != model["model"]:
+                errors.append(f"Invalid model mapping for {name}")
 
 
 def check_firmware_defaults(errors: list[str]) -> None:
     """Check the default rev3.x profile and the explicit pre-v3 overlay."""
-    root = Path("firmware/brookesia")
+    root = Path("examples/factory")
     base = root / "sdkconfig.defaults"
     if base.is_file():
         text = base.read_text(encoding="utf-8")
@@ -233,7 +177,7 @@ def check_firmware_defaults(errors: list[str]) -> None:
 
 
 def check_example_index(projects: list[Path], errors: list[str]) -> None:
-    index = Path("examples/README.md")
+    index = Path("README.md")
     if not index.is_file():
         return
 
@@ -241,7 +185,7 @@ def check_example_index(projects: list[Path], errors: list[str]) -> None:
     for project in projects:
         project_text = project.as_posix()
         if project_text not in content:
-            errors.append(f"examples/README.md does not mention {project_text}")
+            errors.append(f"README.md does not mention {project_text}")
 
 
 def check_arduino_sketches(errors: list[str]) -> list[Path]:
@@ -281,7 +225,7 @@ def main() -> int:
     check_required_files(errors)
     check_gitignore(errors)
     projects = check_projects(errors)
-    check_managed_bsp(errors)
+    check_boards(errors)
     check_firmware_defaults(errors)
     check_example_index(projects, errors)
     sketches = check_arduino_sketches(errors)

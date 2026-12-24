@@ -1,25 +1,30 @@
-# I2C 工具
+# 03_i2c_tools
 
-[English](README.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-此控制台示例配置并探测开发板共享 I2C 总线：SDA 为 GPIO7，SCL 为 GPIO8。它支持
-ESP32-P4-WIFI6-Touch-LCD-XC 3.4C 和 4C，以及 ESP-IDF `v5.5.5` 与 `v6.0.2`。
+## 功能
 
-## 配置与运行
+通过控制台扫描和访问 I²C 器件。
 
-仓库未提供外部客户端。只在共享总线上连接兼容的 I2C 硬件；如有需要，可通过
-`menuconfig` 调整已记录的 I2C GPIO 默认值或控制台历史选项。
+## 硬件需求
+
+XC 开发板和 USB 数据线。
+
+## 怎么运行
+
+激活 ESP-IDF v6.1.1，在本目录执行以下命令。
 
 ```bash
+python -m pip install esp-bmgr-assist==0.8.4
+IDF_TARGET=esp32p4 idf.py bmgr -b esp32_p4_wifi6_touch_lcd_xc
 idf.py set-target esp32p4
-idf.py menuconfig
-idf.py build
-idf.py -p PORT flash monitor
+idf.py build flash monitor
 ```
 
-在 `i2c-tools>` 提示符输入 `help` 可查看命令；本工程注册 `i2cconfig`、`i2cdetect`、
-`i2cget`、`i2cset` 和实验性的 `i2cdump`。CI 只在两个 ESP-IDF 版本编译共享/default
-配置，不验证外接 I2C 设备。
+## 预期现象
 
-请参阅[入门指南](../../../docs/GETTING_STARTED_ZH.md)、[硬件审计](../../../docs/HARDWARE_ZH.md)
-和[持续集成说明](../../../docs/CI_ZH.md)。
+在 `i2c-tools>` 下输入 `i2cdetect`，查看响应地址。
+
+## 常见问题
+
+初始总线使用端口 0 和外部上拉。用 `i2cconfig` 修改前可先输入 `help`。

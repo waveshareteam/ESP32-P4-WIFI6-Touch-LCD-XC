@@ -5,8 +5,7 @@
  */
 
 #include "esp_log.h"
-#include "bsp/esp-bsp.h"
-#include "bsp/touch.h"
+#include "xc_display.h"
 #include "esp_lcd_touch.h"
 #include "app_usb.h"
 #include "usb_descriptors.h"
@@ -73,12 +72,7 @@ static void app_touch_task(void *arg)
 esp_err_t app_touch_init(void)
 {
 
-    bsp_display_cfg_t cfg = {
-    .touch_flags = {
-        .swap_xy = 0,
-        .mirror_x = 0,
-        .mirror_y = 0}};
-    bsp_touch_new(&cfg, &tp);
+    ESP_ERROR_CHECK(xc_touch_start(&tp));
     xTaskCreate(app_touch_task, "app_touch_task", 4096, NULL, CONFIG_TOUCH_TASK_PRIORITY, NULL);
     return ESP_OK;
 }

@@ -1,22 +1,30 @@
-# 最小 ESP-IDF 工程
+# 01_HowToCreateProject
 
-[English](README.md)
+[English](README.md) | [简体中文](README_ZH.md)
 
-这是一个不使用外设的起始工程，包含空的 `app_main`。它支持
-ESP32-P4-WIFI6-Touch-LCD-XC 3.4C 和 4C，以及 ESP-IDF `v5.5.5` 与 `v6.0.2`。
+## 功能
 
-## 构建与运行
+从空的 `app_main` 开始创建工程。
 
-安装受支持的 ESP-IDF 环境并连接开发板；本工程不需要外设配置。
+## 硬件需求
+
+XC 开发板和 USB 数据线。
+
+## 怎么运行
+
+激活 ESP-IDF v6.1.1，在本目录执行以下命令。
 
 ```bash
+python -m pip install esp-bmgr-assist==0.8.4
+IDF_TARGET=esp32p4 idf.py bmgr -b esp32_p4_wifi6_touch_lcd_xc
 idf.py set-target esp32p4
-idf.py build
-idf.py -p PORT flash monitor
+idf.py build flash monitor
 ```
 
-CI 在两个 ESP-IDF 版本上编译共享/default 配置。工程没有显示、触控、存储、音频或
-无线功能可验证。
+## 预期现象
 
-请参阅[入门指南](../../../docs/GETTING_STARTED_ZH.md)、[示例指南](../../README_ZH.md)
-和[持续集成说明](../../../docs/CI_ZH.md)。
+启动日志结束后没有应用输出。
+
+## 常见问题
+
+可在 `main/main.c` 中加一条日志观察程序入口。

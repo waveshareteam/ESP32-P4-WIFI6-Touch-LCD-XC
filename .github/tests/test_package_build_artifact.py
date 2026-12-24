@@ -18,10 +18,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_SCRIPT = ROOT / ".github" / "scripts" / "package_build_artifact.py"
 VALIDATOR_SCRIPT = ROOT / ".github" / "scripts" / "validate_flash_artifact.py"
-BSP_SHA = "bfeb6e6d5737178cdde78b630c8118074da0a657"
-BSP_SOURCE_TREE = "7c12c7115599b4bb84072ad9ea68cc8c3e81b9c6"
-BSP_COMPONENT_TREE = "eff6286f5bb97145fb43a33102b9dafdfa5f5c0b"
-BSP_VERSION = "3.0.1"
+BSP_SHA = "ea1460dd27fbe620810666b599d283141ce2b08b"
+BSP_SOURCE_TREE = "80faf7895970876eb6c5697cb05bc01e061add07"
+BSP_COMPONENT_TREE = "a4e996256f0e51df44fbc4e65d68dc394c987a06"
+BSP_VERSION = "0.3.9"
 FQBN = (
     "esp32:esp32:esp32p4:ChipVariant=postv3,PSRAM=enabled,FlashSize=32M,"
     "FlashMode=qio,FlashFreq=80,PartitionScheme=app13M_data7M_32MB,"
@@ -324,7 +324,7 @@ class ArtifactPackagingTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-        version = framework_version or ("3.3.11" if mode == "arduino" else "v6.0.2")
+        version = framework_version or ("3.3.11" if mode == "arduino" else "v6.1.1")
         command = [
             sys.executable,
             str(package_script or self.package_script),

@@ -1,77 +1,29 @@
-# Getting Started
+# XC panel and chip selection
 
-[中文](GETTING_STARTED_ZH.md)
+[English](GETTING_STARTED.md) | [简体中文](GETTING_STARTED_ZH.md)
 
-This guide describes the shortest path from a fresh checkout to a running
-ESP-IDF example on the ESP32-P4-WIFI6-Touch-LCD-XC board.
+Use the [example list](../README.md) to open a project. Activate ESP-IDF v6.1.1 in a fresh terminal. The examples use the XC definition from `waveshare/waveshare_boards` 0.3.9. Run Board Manager in the project directory before setting the target. In PowerShell set `$env:IDF_TARGET="esp32p4"` and omit the inline shell assignment.
 
-## Requirements
+Start with a fresh project configuration. If `sdkconfig` already exists, save a copy outside the project before changing the target or panel. Remove the local generated configuration before selecting the board again so that Board Manager loads its device defaults.
 
-- ESP-IDF `v5.5.5` or `v6.0.2`, which are the two versions covered by the
-  repository's example CI matrix.
-- Python and Git as required by ESP-IDF.
-- USB-C cable connected to the board USB-UART port.
-- Optional peripherals required by the selected example, such as an SD card or
-  camera module.
+| Project | 3.4C · 800 × 800 | 4C · 720 × 720 |
+| --- | --- | --- |
+| ESP-IDF 07–12 | Default | Enable **XC round display → Use the 4C panel** in menuconfig |
+| [Arduino](../examples/arduino/) | `SCREEN_3INCH_4_DSI` | `SCREEN_4INCH_DSI` |
+| [Factory](../examples/factory/) | Append `-a lcd_3_4_dsi_touch_c` to `bmgr` | Base board |
 
-The board schematic is available at
-[`hardware/schematics/ESP32-P4-WIFI6-Touch-LCD-XC-Schematic.pdf`](../hardware/schematics/ESP32-P4-WIFI6-Touch-LCD-XC-Schematic.pdf).
-Use the [hardware audit](HARDWARE.md) together with the schematic when a
-change touches board pins, display, touch, camera, audio, storage, or USB.
+Use the base board for all numbered examples. The LCD examples use the 3.4C command table from the board pack and keep 1500 Mbps per lane for both sizes. Only the factory firmware uses the 3.4C amendment with 1200 Mbps. Both use an 80 MHz DPI clock.
 
-## Build An ESP-IDF Example
-
-Start with the basic hello world example:
+The default is ESP32-P4 rev3.x with 250 MHz PSRAM where enabled. On pre-v3 chips use the separate `sdkconfig.defaults.rev1_3` overlay with 200 MHz PSRAM. After selecting the board, use a fresh build and configuration for each revision.
 
 ```bash
-cd examples/esp-idf/02_HelloWorld
-idf.py set-target esp32p4
-idf.py build
+idf.py -B build-rev1_3 -D "SDKCONFIG=$PWD/sdkconfig.ci.generated-rev1_3" -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.rev1_3" build
 ```
 
-Flash and monitor the board:
+The USB example also supports vendor-only operation. After board selection, use a fresh configuration with both overlays.
 
 ```bash
-idf.py -p PORT flash monitor
+idf.py -B build-vendor -D "SDKCONFIG=$PWD/sdkconfig.ci.generated-vendor" -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.esp32p4;sdkconfig.ci.4c;sdkconfig.ci.vendor-only" build
 ```
 
-Replace `PORT` with your serial port. Use `Ctrl-]` to exit the ESP-IDF serial
-monitor.
-
-## Build Other Projects
-
-Every first-party example in this repository has its own `CMakeLists.txt` and
-`main/` directory. The default example root is:
-
-- `examples/esp-idf/<example>`
-
-The maintained `firmware/` source tree is a separate delivery surface. It is
-not part of the default example CI matrix; it uses only rev3.x `3_4c` and `4c`
-profiles. See [Firmware Source Boundary](FIRMWARE.md) before changing it.
-
-Use the same commands from inside the project directory, or use ESP-IDF's
-project path option:
-
-```bash
-idf.py -C examples/esp-idf/08_lvgl_demo_v9 set-target esp32p4 build
-```
-
-## Configure Examples
-
-Run `idf.py menuconfig` before building examples that require:
-
-- Wi-Fi SSID and password.
-- SD card filenames or media playback options.
-- Display, touch, LVGL, camera, USB, or audio settings.
-- Board-specific hardware options.
-
-Commit shared defaults in `sdkconfig.defaults` or `sdkconfig.ci*` files. Do not
-commit local `sdkconfig`, `build/`, `managed_components/`, or
-`dependencies.lock` outputs.
-
-## Arduino Notes
-
-Arduino information is maintained in
-[examples/arduino/README.md](../examples/arduino/README.md), including the
-recommended Arduino-ESP32 core, bundled LVGL library, Arduino_GFX dependency,
-and I2C driver compatibility note.
+For 3.4C substitute `sdkconfig.ci.3_4c` for `sdkconfig.ci.4c`. The [Windows XC utility](xc-flasher/) uses the segmented artifacts from a complete XC variants run for rev3.x. Keep each package with its own flash plan.

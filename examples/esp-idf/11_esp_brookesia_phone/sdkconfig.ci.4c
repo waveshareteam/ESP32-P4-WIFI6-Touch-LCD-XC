@@ -1,3 +1,1 @@
-# CI-only 4C display build. The default configuration targets the 3.4C display.
-# CONFIG_BSP_LCD_TYPE_800_800_3_4_INCH is not set
-CONFIG_BSP_LCD_TYPE_720_720_4_INCH=y
+CONFIG_XC_LCD_4C=y
